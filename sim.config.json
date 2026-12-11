@@ -1,0 +1,9 @@
+{
+  "penpotBase": "https://design.penpot.app",
+  "teamId": "5b5434ad-cdfe-80c3-8009-0f34fb29915b",
+  "pageName": "1 · Play (every tap works)",
+  "groups": {
+    "A": { "label": "Group A · Step back", "fileId": "b91b2e38-9f03-8106-8009-14557b920ba9", "pageId": "" },
+    "B": { "label": "Group B · Stay close", "fileId": "b91b2e38-9f03-8106-8009-146368a0204e", "pageId": "f743a623-486d-80a1-8009-1456a1b4ac97" }
+  }
+}

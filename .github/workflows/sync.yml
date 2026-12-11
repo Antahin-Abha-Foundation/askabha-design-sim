@@ -1,0 +1,55 @@
+name: Sync simulator from Penpot
+
+on:
+  schedule:
+    - cron: "*/15 3-16 * * 1-6"   # every 15 min, 08:30-22:15 IST, Mon-Sat
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.cmp.outputs.changed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Read Penpot files and build data.json
+        env:
+          PENPOT_TOKEN: ${{ secrets.PENPOT_TOKEN }}
+        run: node scripts/penpot_to_sim.mjs
+      - name: Compare with the live site
+        id: cmp
+        run: |
+          NEW=$(node -e "console.log(require('./site/data.json').hash)")
+          URL="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data.json"
+          OLD=$(curl -fsS "$URL" 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).hash)}catch{console.log('')}})" || true)
+          echo "new=$NEW old=$OLD"
+          if [ "$NEW" != "$OLD" ] || [ "${{ github.event_name }}" != "schedule" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.cmp.outputs.changed == 'true'
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AskAbha bot simulator (live from Penpot)</title>
+<style>
+:root{--head:#075E54;--bg:#EFEAE2;--user:#D9FDD3;--link:#008069;--text:#111B21;--sub:#667781;--line:#E9EDEF;--tick:#53BDEB;--note:#FFF3C4}
+*{box-sizing:border-box}body{margin:0;font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--text);background:#f6f7f8}
+.wrap{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;padding:20px}
+.side{max-width:420px;flex:1 1 320px}h1{font-size:22px;margin:4px 0 6px}.mute{color:var(--sub);font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.seg{display:inline-flex;border:1px solid #c9d1d6;border-radius:20px;overflow:hidden}.seg button{border:0;background:#fff;padding:7px 12px;cursor:pointer;font:inherit;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--head);color:#fff}
+.btn{border:1px solid #c9d1d6;background:#fff;border-radius:20px;padding:7px 14px;cursor:pointer;font:inherit;font-size:14px;color:var(--text);text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--link)}select{font:inherit;padding:6px 10px;border-radius:10px;border:1px solid #c9d1d6}
+.phone{width:380px;height:800px;border:7px solid #1F2C33;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;background:var(--bg);position:relative;flex:none}
+.hd{background:var(--head);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px}.av{width:38px;height:38px;border-radius:50%;background:#F4B400}
+.hd b{display:block}.hd small{color:#D1E7E3}
+.chat>*{flex:none}.chat{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.note{align-self:center;background:var(--note);color:#5C4813;font-size:12px;border-radius:8px;padding:4px 10px;max-width:92%;text-align:center}
+.u{align-self:flex-end;max-width:80%;position:relative;margin-bottom:4px}.u .bb{background:var(--user);border-radius:8px;padding:6px 10px}
+.tk{color:var(--tick);font-size:12px;font-weight:700;margin-left:6px}.tk.grey{color:#8696a0}
+.re{position:absolute;right:6px;bottom:-14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 6px;font-size:13px}
+.b{align-self:flex-start;background:#fff;border-radius:8px;padding:8px 10px;max-width:88%;white-space:pre-wrap}
+.b .ib{display:block;width:100%;margin-top:6px;border:0;border-top:1px solid var(--line);background:none;color:var(--link);font:inherit;font-weight:600;padding:6px 0 0;cursor:pointer}
+.qb{align-self:flex-start;width:88%;background:#fff;border:0;border-radius:8px;color:var(--link);font:inherit;font-weight:600;padding:9px;cursor:pointer}
+.hi{align-self:flex-end;background:var(--user);border:0;border-radius:18px;padding:12px 22px;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.55;cursor:default}
+.car{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;max-width:100%}
+.cd{flex:0 0 230px;background:#fff;border-radius:10px;overflow:hidden;scroll-snap-align:start;display:flex;flex-direction:column}
+.art{color:#fff;padding:12px 10px}.art .ic{font-size:22px}.art .ti{font-weight:700}.art small{display:block}
+.cd p{margin:0;padding:8px 10px;font-size:13px;flex:1}.cd .cb{border:0;border-top:1px solid var(--line);background:#fff;color:var(--link);font:inherit;font-weight:600;padding:8px;cursor:pointer}
+.typing{align-self:flex-start;background:#fff;border-radius:8px;padding:8px 12px;color:var(--sub);letter-spacing:2px}
+.bar{display:flex;gap:8px;padding:8px 10px;background:#F0F2F5;position:relative}.bar input{flex:1;border:0;border-radius:20px;padding:10px 14px;font:inherit}
+.bar button{width:42px;border:0;border-radius:50%;background:var(--link);color:#fff;font-size:16px;cursor:pointer}
+.cmds{display:none;position:absolute;bottom:58px;left:10px;right:10px;background:#fff;border-radius:10px;box-shadow:0 4px 18px #0003;padding:6px}.cmds.on{display:block}
+.cmds button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px;font:inherit;cursor:pointer}.cmds button:hover{background:#f0f2f5}
+.sheet{position:absolute;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:5}.sh{background:#fff;width:100%;max-height:85%;overflow:auto;border-radius:16px 16px 0 0;padding:12px 16px}
+.sh h3{margin:4px 0 10px;font-size:16px;display:flex;justify-content:space-between}.sh h3 button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--sub)}
+.rw{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:10px 4px;font:inherit;cursor:pointer}
+.rw small{display:block;color:var(--sub)}.rd{width:18px;height:18px;border:2px solid #8696A0;border-radius:50%;flex:none}
+.fl label{display:block;font-size:12px;font-weight:600;color:var(--sub);margin-top:8px}.fl div{background:#F5F6F6;border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+.sv{display:block;width:100%;margin-top:14px;border:0;border-radius:20px;background:var(--link);color:#fff;font:inherit;font-weight:600;padding:10px;cursor:pointer}
+.toast{position:absolute;left:20px;right:20px;bottom:80px;background:#111B21;color:#fff;border-radius:12px;padding:10px 14px;z-index:6;font-size:13px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
+.here{font-weight:700}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="phone" id="phone">
+  <div class="hd"><div class="av"></div><div><b>AskAbha</b><small id="st">online</small></div></div>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <form class="bar" id="bar"><div class="cmds" id="cmds"></div><input id="inp" placeholder="Type a word or /" autocomplete="off" aria-label="Type a message"><button aria-label="Send">➤</button></form>
+ </div>
+ <div class="side">
+  <h1>AskAbha bot simulator</h1>
+  <p class="mute">Built automatically from the Penpot design files. Change a screen in Penpot and this page updates after the next sync. Tap buttons and cards like in WhatsApp, or type words and "/".</p>
+  <div class="row"><span class="seg" id="grp"></span></div>
+  <div class="row"><select id="flow" aria-label="Flow"></select><button class="btn" id="restart">Restart</button></div>
+  <div class="row"><label class="mute"><input type="checkbox" id="notes" checked> Show design notes</label></div>
+  <div class="panel">
+   <div>You are on: <span class="here" id="here">-</span></div>
+   <div class="row"><a class="btn" id="pp" target="_blank" rel="noopener">Open this screen in Penpot ↗</a></div>
+   <div class="mute">The Penpot link works for members of the Penpot team. Use Penpot comments for feedback.</div>
+  </div>
+  <p class="mute" id="built"></p>
+ </div>
+</div>
+<script>
+(async () => {
+const $ = id => document.getElementById(id);
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+let D;
+try { D = await (await fetch("data.json", { cache: "no-store" })).json(); }
+catch (e) { $("chat").append(el("div", "note", "Could not load data.json")); return; }
+const groups = Object.keys(D.groups);
+let G = groups.includes("B") ? "B" : groups[0], cur = null, timer = null;
+const chat = $("chat"), end = () => requestAnimationFrame(() => chat.scrollTop = chat.scrollHeight);
+const lock = () => chat.querySelectorAll("button.live").forEach(b => { b.disabled = true; b.classList.remove("live"); });
+const Gd = () => D.groups[G];
+
+function act(a) {
+  if (!a) return;
+  if (a.close) { closeSheet(); return; }
+  if (a.go) { closeSheet(); go(a.go); return; }
+  if (a.ov) openOverlay(a.ov);
+}
+function liveBtn(cls, label, a) { const b = el("button", cls + " live", label); b.type = "button"; if (!a || (!a.go && !a.ov && !a.close)) { b.title = "Not linked in Penpot yet"; b.onclick = () => toast("This button is not linked in Penpot yet."); } else b.onclick = () => act(a); return b; }
+function card(c) {
+  const d = el("div", "cd"), a = el("div", "art"); a.style.background = c.color || "#0CA678";
+  if (c.icon) a.append(el("div", "ic", c.icon)); a.append(el("div", "ti", c.title)); if (c.sub) a.append(el("small", "", c.sub));
+  d.append(a, el("p", "", c.text || "")); (c.buttons || []).forEach(b => d.append(liveBtn("cb", b.label, b))); return d;
+}
+function renderItems(s, auto) {
+  for (const it of s.items) {
+    if (auto && it.user != null) { const us = chat.querySelectorAll(".u"); const last = us[us.length - 1]; if (last && it.react && !last.querySelector(".re")) last.append(el("span", "re", it.react)); continue; }
+    if (it.note != null) { if ($("notes").checked) chat.append(el("div", "note", it.note)); continue; }
+    if (it.user != null) { const w = el("div", "u"), bb = el("div", "bb", it.user); bb.append(el("span", "tk", "✓✓")); w.append(bb); if (it.react) w.append(el("span", "re", it.react)); chat.append(w); continue; }
+    if (it.typing) { chat.append(el("div", "typing", "● ● ●")); continue; }
+    if (it.bot != null) { const b = el("div", "b", it.bot); (it.buttons || []).forEach(x => b.append(liveBtn("ib", x.label, x))); chat.append(b); continue; }
+    if (it.carousel) { const r = el("div", "car"); it.carousel.forEach(c => r.append(card(c))); chat.append(r); if (it.carousel.length > 1) chat.append(el("div", "note", "◂ ▸ Swipe · " + it.carousel.length + " cards")); continue; }
+    if (it.btn) { chat.append(liveBtn(it.hi ? "hi" : "qb", it.btn.label, it.btn)); continue; }
+  }
+}
+function go(id, auto) {
+  const s = Gd().screens[id]; if (!s) { toast("Screen not found: " + id); return; }
+  clearTimeout(timer); lock(); cur = id;
+  chat.querySelectorAll(".typing").forEach(t => t.remove());
+  const show = () => { $("st").textContent = s.status || "online"; renderItems(s, auto); end(); here();
+    if (s.after) timer = setTimeout(() => go(s.after.go, true), Math.max(900, s.after.ms || 1200)); };
+  const hasUser = s.items.some(i => i.user != null), typingScreen = s.items.some(i => i.typing);
+  if (chat.children.length && !typingScreen && hasUser) { // short typing pause before the bot answers
+    const t = el("div", "typing", "● ● ●"); chat.append(t); $("st").textContent = "typing…"; end();
+    timer = setTimeout(() => { t.remove(); show(); }, 450);
+  } else show();
+}
+// overlays
+function closeSheet() { const s = document.querySelector(".sheet"); if (s) s.remove(); }
+function sheet(title) { closeSheet(); const w = el("div", "sheet"), s = el("div", "sh"), h = el("h3", "", title), x = el("button", "", "✕"); x.onclick = closeSheet; h.append(x); s.append(h); w.append(s); w.onclick = e => { if (e.target === w) closeSheet(); }; $("phone").append(w); return s; }
+function toast(t) { const o = el("div", "toast", t); $("phone").append(o); setTimeout(() => o.remove(), 2200); }
+function openOverlay(id) {
+  const o = Gd().overlays[id]; if (!o) { toast("Overlay not found"); return; }
+  if (o.kind === "toast") { toast(o.text.join(" — ")); return; }
+  const s = sheet(o.title);
+  if (o.kind === "list") o.rows.forEach(r => { const b = el("button", "rw"); const t = el("span", "", r.title); if (r.sub) t.append(el("small", "", r.sub)); b.append(t, el("span", "rd")); b.onclick = () => { closeSheet(); act(r); }; s.append(b); });
+  if (o.kind === "form") { const f = el("div", "fl"); s.append(el("div", "mute", "WhatsApp form · ✕ closes it, nothing is saved")); o.fields.forEach(x => { f.append(el("label", "", x.label), el("div", "", x.value)); }); s.append(f); if (o.submit) { const b = el("button", "sv", o.submit.label); b.onclick = () => { closeSheet(); act(o.submit); }; s.append(b); } }
+  if (o.kind === "cards") { const r = el("div", "car"); o.cards.forEach(c => r.append(card(c))); s.append(r); }
+}
+// typed words: uses the KEYS overlay rows from Penpot
+const keys = () => { const k = Object.values(Gd().overlays).find(o => o.kind === "list" && /type a word/i.test(o.title)); return k ? k.rows : []; };
+function typed(raw) {
+  const t = raw.trim(); if (!t) return; const rows = keys();
+  const hit = rows.find(r => r.title.toLowerCase() === t.toLowerCase()) || rows.find(r => /any other/i.test(r.title));
+  if (hit) act(hit); else toast("No typed-word screen in Penpot yet.");
+}
+const inp = $("inp"), cm = $("cmds");
+function fillCmds() { cm.textContent = ""; keys().filter(r => r.title.startsWith("/")).forEach(r => { const b = el("button", "", r.title + (r.sub ? " · " + r.sub : "")); b.type = "button"; b.onclick = () => { cm.classList.remove("on"); inp.value = ""; typed(r.title); }; cm.append(b); }); }
+inp.oninput = () => cm.classList.toggle("on", inp.value.startsWith("/") && !inp.value.includes(" "));
+$("bar").onsubmit = e => { e.preventDefault(); cm.classList.remove("on"); const v = inp.value; inp.value = ""; typed(v); };
+// controls
+function here() {
+  const s = Gd().screens[cur]; $("here").textContent = s ? s.name : "-";
+  const board = Gd().boards[cur]; let u = D.penpotBase + "/#/workspace?team-id=" + D.teamId + "&file-id=" + Gd().fileId + "&page-id=" + Gd().pageId; if (board) u += "&board-id=" + board; $("pp").href = u;
+}
+function start() { clearTimeout(timer); closeSheet(); chat.textContent = ""; const f = Gd().flows[$("flow").value] || Gd().flows[0]; if (f) go(f.start); }
+function syncUI() {
+  const sg = $("grp"); sg.textContent = ""; groups.forEach(g => { const b = el("button", "", D.groups[g].label || "Group " + g); b.setAttribute("aria-pressed", g === G); b.onclick = () => { G = g; syncUI(); start(); }; sg.append(b); });
+  const fs = $("flow"); const keep = fs.value; fs.textContent = ""; Gd().flows.filter(f => !/team demo/i.test(f.name)).forEach((f, i) => { const o = el("option", "", f.name); o.value = Gd().flows.indexOf(f); fs.append(o); }); if (keep && [...fs.options].some(o => o.value === keep)) fs.value = keep;
+  fillCmds();
+}
+$("flow").onchange = start; $("restart").onclick = start;
+$("built").textContent = "Last sync from Penpot: " + new Date(D.builtAt).toLocaleString() + " · data " + D.hash;
+syncUI(); start();
+})();
+</script>
+</body>
+</html>

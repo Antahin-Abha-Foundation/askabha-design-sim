@@ -173,7 +173,14 @@ async function main() {
   fs.mkdirSync("site", { recursive: true });
   fs.writeFileSync("site/data.json", JSON.stringify(out));
   for (const [g, d] of Object.entries(out.groups)) { const s1 = Object.values(d.screens)[0]; if (process.env.SIM_DEBUG) console.log(g, JSON.stringify(s1).slice(0, 800)); } 
-  for (const [g, d] of Object.entries(out.groups)) console.log(`Group ${g}: ${Object.keys(d.screens).length} screens, ${Object.keys(d.overlays).length} overlays, ${d.flows.length} flows`);
+  for (const [g, d] of Object.entries(out.groups)) {
+    let tot = 0; const un = [];
+    const chk = (where) => (a) => { tot++; if (!a.go && !a.ov && !a.close) un.push(`${where} "${a.label || a.title}"`); };
+    for (const s of Object.values(d.screens)) for (const it of s.items) { (it.buttons || []).forEach(chk(s.id)); if (it.btn) chk(s.id)(it.btn); (it.carousel || []).forEach(c => c.buttons.forEach(chk(s.id + " card " + c.title))); }
+    for (const o of Object.values(d.overlays)) { o.rows.forEach(chk(o.id)); (o.cards || []).forEach(c => c.buttons.forEach(chk(o.id + " card " + c.title))); if (o.submit) chk(o.id)(o.submit); }
+    console.log(`Group ${g}: ${Object.keys(d.screens).length} screens, ${Object.keys(d.overlays).length} overlays, ${d.flows.length} flows, ${tot} taps, ${un.length} not linked`);
+    un.slice(0, 15).forEach(u => console.log("  not linked: " + u));
+  }
   console.log(`hash ${out.hash}`);
 }
 if (import.meta.url === `file://${process.argv[1]}`) main();

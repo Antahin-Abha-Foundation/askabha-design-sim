@@ -8,5 +8,6 @@
     "b91b2e38-9f03-8106-8009-14557b920ba9": "Group A · Step back",
     "b91b2e38-9f03-8106-8009-146368a0204e": "Group B · Stay close"
   },
-  "commentsWebApp": ""
+  "shareLinks": true,
+  "showComments": true
 }

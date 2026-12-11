@@ -7,7 +7,6 @@ turns every phone board into a chat screen, and publishes the simulator to GitHu
 |---|---|
 | Settings (team, page name match, labels, comments web app URL) | `sim.config.json` |
 | Converter: scans ALL projects of the team, every page whose name has "Play" and 3+ phone boards -> `site/sims/` | `scripts/penpot_to_sim.mjs` |
-| Comments: Google Sheet -> Penpot comment on the exact board | `scripts/sync_comments.mjs`, `apps-script/Code.gs` |
 | Simulator page | `site/index.html` |
 | Sync job (every 15 min, on push, or "Run workflow") | `.github/workflows/sync.yml` |
 
@@ -28,11 +27,11 @@ Add it only in GitHub: Settings -> Secrets and variables -> Actions. Never paste
 ## Run locally (no token)
 `node scripts/penpot_to_sim.mjs --snap <dir>` reads `<dir>/A.json` and `<dir>/B.json` (page objects) instead of the API.
 
-## Comments (Google Sheet middle step, no Penpot MCP needed)
-1. Page -> Apps Script web app (team passcode) -> row in sheet "Comments", status `new`.
-2. Sync job -> `create-comment-thread` on the same board in Penpot (as the token owner) -> status `in Penpot`.
-Secrets: `SHEET_SYNC_KEY` (GitHub secret = Script property SYNC_KEY). Script property `TEAM_CODE` = passcode for reviewers.
-The web app URL goes in `sim.config.json` -> `commentsWebApp`.
+## Comments (straight in Penpot, nothing in the middle)
+- "Comment in Penpot" opens the Penpot view of the exact board in comments mode, through a share link
+  (the sync creates one per file: anyone can view, any Penpot user can comment; remove it in Penpot with "Destroy link").
+- Reviewers need a free Penpot account.
+- The sync copies the Penpot comments of each board back to the page (read-only). Turn off with `showComments: false`.
 
 ## New projects
 Any Penpot file in the team with a page named "… Play …" that holds 3+ phone boards appears in the Project picker at the next sync.

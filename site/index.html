@@ -66,16 +66,11 @@ textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;
   <div class="row"><label class="mute"><input type="checkbox" id="notes" checked> Show design notes</label></div>
   <div class="panel">
    <div>You are on: <span class="here" id="here">-</span></div>
-   <div class="row"><a class="btn" id="pp" target="_blank" rel="noopener">Open this screen in Penpot ↗</a></div>
-   <div id="cbox">
-    <label class="mute" for="ct">Comment on this screen (goes to the same board in Penpot)</label>
-    <textarea id="ct" placeholder="What should change here?"></textarea>
-    <div class="row"><input class="in" id="cname" placeholder="Your name or role" style="flex:1"><input class="in" id="ccode" type="password" placeholder="Team passcode" style="flex:1"></div>
-    <div class="row"><button class="btn pri" id="cadd">Add comment</button><span class="mute" id="cinfo"></span></div>
-    <div class="row"><span class="seg" id="cflt"><button data-f="here" aria-pressed="true">This screen</button><button data-f="all">All in this file</button></span></div>
-    <div id="clist"></div>
-   </div>
-   <div id="coff" class="mute" style="display:none">Comments are not set up yet. Use Penpot comments for now.</div>
+   <div class="row"><a class="btn" id="pp" target="_blank" rel="noopener">Edit in Penpot (team) ↗</a></div>
+   <div class="row"><a class="btn pri" id="pc" target="_blank" rel="noopener">💬 Comment in Penpot ↗</a></div>
+   <div class="mute">Opens this exact screen in Penpot comments. Needs a free Penpot account. New comments show here after the next sync.</div>
+   <div class="row"><span class="seg" id="cflt"><button data-f="here" aria-pressed="true">This screen</button><button data-f="all">All in this file</button></span></div>
+   <div id="clist"></div>
   </div>
   <p class="mute" id="built"></p>
  </div>
@@ -158,7 +153,9 @@ $("bar").onsubmit = e => { e.preventDefault(); cm.classList.remove("on"); const 
 // controls
 function here() {
   const s = Gd().screens[cur]; $("here").textContent = s ? s.name : "-";
-  const board = D.boards[cur]; let u = IDX.penpotBase + "/#/workspace?team-id=" + IDX.teamId + "&file-id=" + D.fileId + "&page-id=" + D.pageId; if (board) u += "&board-id=" + board.id; $("pp").href = u; renderComments();
+  const board = D.boards[cur]; let u = IDX.penpotBase + "/#/workspace?team-id=" + IDX.teamId + "&file-id=" + D.fileId + "&page-id=" + D.pageId; if (board) u += "&board-id=" + board.id; $("pp").href = u;
+  let v = IDX.penpotBase + "/#/view?file-id=" + D.fileId + "&page-id=" + D.pageId + "&section=comments"; if (board) v += "&frame-id=" + board.id; if (D.shareId) v += "&share-id=" + D.shareId; $("pc").href = v;
+  renderComments();
 }
 function start() { clearTimeout(timer); closeSheet(); chat.textContent = ""; hist = []; const f = Gd().flows[$("flow").value] || Gd().flows[0]; if (f) go(f.start); }
 function syncUI() {
@@ -169,41 +166,23 @@ function syncUI() {
 }
 $("proj").onchange = async () => { P = $("proj").value; const first = sims.find(x => x.project === P && /group b/i.test(x.label)) || sims.find(x => x.project === P); await loadSim(first.key); syncUI(); start(); };
 $("flow").onchange = start; $("restart").onclick = start;
-// comments (Google Sheet web app; the sync job copies them to the Penpot board)
-let CM = [], cflt = "here";
-const CURL = IDX.commentsWebApp;
-$("cname").value = localStorage.getItem("sim-name") || ""; $("ccode").value = localStorage.getItem("sim-code") || "";
-if (!CURL) { $("cbox").style.display = "none"; $("coff").style.display = "block"; }
-async function loadComments() {
-  if (!CURL || !$("ccode").value) { CM = []; renderComments(); return; }
-  try { const r = await (await fetch(CURL + "?action=list&fileId=" + encodeURIComponent(D.fileId) + "&code=" + encodeURIComponent($("ccode").value))).json(); CM = r.ok ? r.rows : []; $("cinfo").textContent = r.ok ? "" : "Passcode not accepted."; }
-  catch (e) { $("cinfo").textContent = "Could not load comments."; }
-  renderComments();
-}
+// comments: read-only copy of the Penpot comments (made by the sync job)
+let cflt = "here";
 function renderComments() {
   const L = $("clist"); if (!L) return; L.textContent = "";
-  const rows = CM.filter(c => cflt === "all" || c.screenKey === cur).sort((a, b) => String(b.at).localeCompare(String(a.at)));
-  if (!rows.length) { L.append(el("div", "mute", $("ccode").value ? "No comments here yet." : "Type the team passcode to see and add comments.")); return; }
-  rows.forEach(c => { const d = el("div", "cm"); const h = el("small", "", (c.name || "Reviewer") + " · " + new Date(c.at).toLocaleString() + (cflt === "all" ? " · " + c.screen : "")); h.append(el("span", "tag" + (c.status === "new" ? " new" : ""), c.status === "new" ? "waiting for Penpot sync" : c.status)); d.append(h, document.createTextNode(c.text)); L.append(d); });
+  const all = (D.comments || []).filter(t => !t.resolved || cflt === "all");
+  const rows = all.filter(t => cflt === "all" || t.screenKey === cur).sort((a, b) => (b.seqn || 0) - (a.seqn || 0));
+  if (!rows.length) { L.append(el("div", "mute", cflt === "all" ? "No comments in this file yet." : "No comments on this screen yet.")); return; }
+  rows.forEach(t => { const d = el("div", "cm");
+    const scr = D.screens[t.screenKey]?.name || (D.overlays[t.screenKey] ? "Overlay" : "Board");
+    t.items.forEach((c, i) => { const h = el("small", "", (i ? "↳ " : "#" + (t.seqn || "") + " · ") + (c.name || "Reviewer") + " · " + new Date(c.at).toLocaleString() + (i === 0 && cflt === "all" ? " · " + scr : ""));
+      if (i === 0 && t.resolved) h.append(el("span", "tag", "resolved")); d.append(h, el("div", "", c.text)); });
+    L.append(d); });
 }
 $("cflt").onclick = e => { if (e.target.dataset.f) { cflt = e.target.dataset.f; $("cflt").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === cflt)); renderComments(); } };
-$("ccode").onchange = () => { localStorage.setItem("sim-code", $("ccode").value); loadComments(); };
-$("cname").onchange = () => localStorage.setItem("sim-name", $("cname").value);
-$("cadd").onclick = async () => {
-  const text = $("ct").value.trim(); if (!text) return; if (!$("ccode").value) { $("cinfo").textContent = "Type the team passcode first."; return; }
-  const s = D.screens[cur], b = D.boards[cur];
-  $("cadd").disabled = true; $("cinfo").textContent = "Saving…";
-  try {
-    const r = await (await fetch(CURL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "add", code: $("ccode").value, name: $("cname").value, text,
-      project: D.project, file: D.file, fileId: D.fileId, pageId: D.pageId, boardId: b ? b.id : "", screenKey: cur, screen: s ? s.name : cur }) })).json();
-    if (r.ok) { $("ct").value = ""; $("cinfo").textContent = "Saved. It goes to Penpot at the next sync."; localStorage.setItem("sim-code", $("ccode").value); await loadComments(); }
-    else $("cinfo").textContent = r.error === "bad passcode" ? "Passcode not accepted." : "Not saved: " + r.error;
-  } catch (e) { $("cinfo").textContent = "Not saved (network)."; }
-  $("cadd").disabled = false;
-};
 $("built").textContent = "Last sync from Penpot: " + new Date(IDX.builtAt).toLocaleString() + " · " + sims.length + " simulators";
 await loadSim((sims.find(x => x.key === qs.get("sim")) || sims.find(x => x.project === P && /group b/i.test(x.label)) || sims.find(x => x.project === P)).key);
-syncUI(); start(); loadComments();
+syncUI(); start();
 })();
 </script>
 </body>

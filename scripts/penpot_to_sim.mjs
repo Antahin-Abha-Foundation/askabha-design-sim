@@ -182,6 +182,33 @@ async function discover() {
   return found;
 }
 
+// Share link (view + comment by any Penpot user) and the Penpot comments of this page.
+async function penpotExtras(s, d) {
+  const out = {};
+  const bundle = await rpc("get-view-only-bundle", { fileId: s.fileId });
+  const names = {}; for (const u of [...(bundle.users || []), ...(bundle.profiles || [])]) if (u?.id) names[u.id] = u.fullname || u.name || "";
+  if (cfg.shareLinks) {
+    let link = (bundle.shareLinks || []).find(l => (l.pages || []).includes(s.pageId) && l.whoComment === "all");
+    if (!link) { link = await rpc("create-share-link", { fileId: s.fileId, whoComment: "all", whoInspect: "team", pages: [s.pageId] }); console.log("  created share link"); }
+    out.shareId = link.id;
+  }
+  if (cfg.showComments) {
+    const byBoard = Object.fromEntries(Object.entries(d.boards).map(([k, b]) => [b.id, k]));
+    const threads = (await rpc("get-comment-threads", { fileId: s.fileId })).filter(t => t.pageId === s.pageId);
+    out.comments = [];
+    for (const t of threads) {
+      let items = [{ name: t.ownerFullname || names[t.ownerId] || "Reviewer", text: t.content, at: t.createdAt }];
+      if ((t.countComments || 1) > 1) {
+        const cs = await rpc("get-comments", { threadId: t.id });
+        items = cs.map(c => ({ name: c.ownerFullname || names[c.ownerId] || "Reviewer", text: c.content, at: c.createdAt }));
+      }
+      out.comments.push({ id: t.id, seqn: t.seqn, screenKey: byBoard[t.frameId] || null, resolved: !!t.isResolved, items });
+    }
+    console.log(`  ${out.comments.length} Penpot comment threads`);
+  }
+  return out;
+}
+
 async function main() {
   const list = snap ? [{ project: "Snapshot", projectId: "snap", file: "Snapshot", fileId: "snap", page: "Play", pageId: "snap", data: JSON.parse(fs.readFileSync(snap)) }] : await discover();
   fs.rmSync("site/sims", { recursive: true, force: true });
@@ -193,6 +220,7 @@ async function main() {
     const k = s.fileId.slice(0, 8) + "-" + s.pageId.slice(0, 8);
     const label = cfg.labels?.[s.fileId] || s.file;
     const body = { key: k, project: s.project, file: s.file, label, page: s.page, fileId: s.fileId, pageId: s.pageId, ...d };
+    if (!snap) { try { Object.assign(body, await penpotExtras(s, d)); } catch (e) { console.error(`  share link / comments: ${e.message}`); } }
     fs.writeFileSync(`site/sims/${k}.json`, JSON.stringify(body));
     const { tot, un } = linkCheck(d);
     index.push({ key: k, project: s.project, projectId: s.projectId, file: s.file, label, page: s.page, fileId: s.fileId, pageId: s.pageId,

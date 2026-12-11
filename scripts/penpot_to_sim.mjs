@@ -217,7 +217,7 @@ async function main() {
   for (const s of list) {
     let d;
     try { d = convert(s.data); } catch (e) { console.error(`convert failed for ${s.file} / ${s.page}: ${e.message}`); continue; }
-    const k = s.fileId.slice(0, 8) + "-" + s.pageId.slice(0, 8);
+    const k = crypto.createHash("sha1").update(s.fileId + "/" + s.pageId).digest("hex").slice(0, 12);
     const label = cfg.labels?.[s.fileId] || s.file;
     const body = { key: k, project: s.project, file: s.file, label, page: s.page, fileId: s.fileId, pageId: s.pageId, ...d };
     if (!snap) { try { Object.assign(body, await penpotExtras(s, d)); } catch (e) { console.error(`  share link / comments: ${e.message}`); } }
@@ -229,6 +229,7 @@ async function main() {
     console.log(`${s.project} / ${s.file} / ${s.page}: ${Object.keys(d.screens).length} screens, ${Object.keys(d.overlays).length} overlays, ${d.flows.length} flows, ${tot} taps, ${un.length} not linked`);
     un.slice(0, 8).forEach(u => console.log("  not linked: " + u));
   }
+  const dup = index.map(i => i.key).filter((k, i, a) => a.indexOf(k) !== i); if (dup.length) { console.error("Duplicate keys: " + dup.join(", ")); process.exit(1); }
   if (!index.length) { console.error("No simulator page found. Stop."); process.exit(1); }
   index.sort((a, b) => a.project.localeCompare(b.project) || a.label.localeCompare(b.label));
   const hash = crypto.createHash("sha256").update(JSON.stringify(index.map(i => i.hash))).digest("hex").slice(0, 16);

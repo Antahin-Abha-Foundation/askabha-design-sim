@@ -35,7 +35,7 @@ button:disabled{opacity:.55;cursor:default}
 .bar{display:flex;gap:8px;padding:8px 10px;background:#F0F2F5;position:relative}.bar input{flex:1;border:0;border-radius:20px;padding:10px 14px;font:inherit}
 .bar button{width:42px;border:0;border-radius:50%;background:var(--link);color:#fff;font-size:16px;cursor:pointer}
 .cmds{display:none;position:absolute;bottom:58px;left:10px;right:10px;background:#fff;border-radius:10px;box-shadow:0 4px 18px #0003;padding:6px}.cmds.on{display:block}
-.cmds button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px;font:inherit;cursor:pointer}.cmds button:hover{background:#f0f2f5}
+.bar .cmds button{display:block;width:100%;height:auto;border-radius:6px;text-align:left;border:0;background:none;color:var(--text);padding:8px;font:inherit;font-size:14px;cursor:pointer}.bar .cmds button b{color:var(--link)}.cmds button:hover{background:#f0f2f5}
 .sheet{position:absolute;inset:0;background:#0006;display:flex;align-items:flex-end;z-index:5}.sh{background:#fff;width:100%;max-height:85%;overflow:auto;border-radius:16px 16px 0 0;padding:12px 16px}
 .sh h3{margin:4px 0 10px;font-size:16px;display:flex;justify-content:space-between}.sh h3 button{border:0;background:none;font-size:18px;cursor:pointer;color:var(--sub)}
 .rw{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:10px 4px;font:inherit;cursor:pointer}
@@ -45,6 +45,9 @@ button:disabled{opacity:.55;cursor:default}
 .toast{position:absolute;left:20px;right:20px;bottom:80px;background:#111B21;color:#fff;border-radius:12px;padding:10px 14px;z-index:6;font-size:13px}
 .panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px}
 .here{font-weight:700}
+textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;padding:8px}textarea{min-height:70px}
+.cm{border-top:1px solid var(--line);padding:8px 0;font-size:14px}.cm small{color:var(--sub);display:block}.tag{font-size:11px;border-radius:8px;padding:1px 6px;background:#e7f5ee;color:var(--link);margin-left:6px}.tag.new{background:#fff3c4;color:#5c4813}
+.pri{background:var(--link);color:#fff;border-color:var(--link)}
 </style>
 </head>
 <body>
@@ -56,30 +59,42 @@ button:disabled{opacity:.55;cursor:default}
  </div>
  <div class="side">
   <h1>AskAbha bot simulator</h1>
-  <p class="mute">Built automatically from the Penpot design files. Change a screen in Penpot and this page updates after the next sync. Tap buttons and cards like in WhatsApp, or type words and "/".</p>
+  <p class="mute">Built automatically from the Penpot design files. Change a screen in Penpot and this page updates after the next sync (about 15 min). Tap buttons and cards like in WhatsApp, or type words and "/".</p>
+  <div class="row"><label class="mute" for="proj">Project</label><select id="proj"></select></div>
   <div class="row"><span class="seg" id="grp"></span></div>
   <div class="row"><select id="flow" aria-label="Flow"></select><button class="btn" id="restart">Restart</button></div>
   <div class="row"><label class="mute"><input type="checkbox" id="notes" checked> Show design notes</label></div>
   <div class="panel">
    <div>You are on: <span class="here" id="here">-</span></div>
    <div class="row"><a class="btn" id="pp" target="_blank" rel="noopener">Open this screen in Penpot ↗</a></div>
-   <div class="mute">The Penpot link works for members of the Penpot team. Use Penpot comments for feedback.</div>
+   <div id="cbox">
+    <label class="mute" for="ct">Comment on this screen (goes to the same board in Penpot)</label>
+    <textarea id="ct" placeholder="What should change here?"></textarea>
+    <div class="row"><input class="in" id="cname" placeholder="Your name or role" style="flex:1"><input class="in" id="ccode" type="password" placeholder="Team passcode" style="flex:1"></div>
+    <div class="row"><button class="btn pri" id="cadd">Add comment</button><span class="mute" id="cinfo"></span></div>
+    <div class="row"><span class="seg" id="cflt"><button data-f="here" aria-pressed="true">This screen</button><button data-f="all">All in this file</button></span></div>
+    <div id="clist"></div>
+   </div>
+   <div id="coff" class="mute" style="display:none">Comments are not set up yet. Use Penpot comments for now.</div>
   </div>
   <p class="mute" id="built"></p>
  </div>
+</div>
 </div>
 <script>
 (async () => {
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-let D;
-try { D = await (await fetch("data.json", { cache: "no-store" })).json(); }
-catch (e) { $("chat").append(el("div", "note", "Could not load data.json")); return; }
-const groups = Object.keys(D.groups);
-let G = groups.includes("B") ? "B" : groups[0], cur = null, timer = null;
+let IDX, D, G, cur = null, timer = null;
+try { IDX = await (await fetch("sims/index.json", { cache: "no-store" })).json(); }
+catch (e) { $("chat").append(el("div", "note", "Could not load the simulator list.")); return; }
+const sims = IDX.sims, projects = [...new Set(sims.map(x => x.project))];
+const qs = new URLSearchParams(location.search);
+let P = projects.find(p => sims.some(x => x.project === p && x.key === qs.get("sim"))) || projects.find(p => /v4/i.test(p)) || projects[0];
+async function loadSim(key) { G = key; D = await (await fetch("sims/" + key + ".json", { cache: "no-store" })).json(); }
 const chat = $("chat"), end = () => requestAnimationFrame(() => chat.scrollTop = chat.scrollHeight);
 const lock = () => chat.querySelectorAll("button.live").forEach(b => { b.disabled = true; b.classList.remove("live"); });
-const Gd = () => D.groups[G];
+const Gd = () => D;
 
 function act(a) {
   if (!a) return;
@@ -142,17 +157,52 @@ $("bar").onsubmit = e => { e.preventDefault(); cm.classList.remove("on"); const 
 // controls
 function here() {
   const s = Gd().screens[cur]; $("here").textContent = s ? s.name : "-";
-  const board = Gd().boards[cur]; let u = D.penpotBase + "/#/workspace?team-id=" + D.teamId + "&file-id=" + Gd().fileId + "&page-id=" + Gd().pageId; if (board) u += "&board-id=" + board; $("pp").href = u;
+  const board = D.boards[cur]; let u = IDX.penpotBase + "/#/workspace?team-id=" + IDX.teamId + "&file-id=" + D.fileId + "&page-id=" + D.pageId; if (board) u += "&board-id=" + board.id; $("pp").href = u; renderComments();
 }
 function start() { clearTimeout(timer); closeSheet(); chat.textContent = ""; const f = Gd().flows[$("flow").value] || Gd().flows[0]; if (f) go(f.start); }
 function syncUI() {
-  const sg = $("grp"); sg.textContent = ""; groups.forEach(g => { const b = el("button", "", D.groups[g].label || "Group " + g); b.setAttribute("aria-pressed", g === G); b.onclick = () => { G = g; syncUI(); start(); }; sg.append(b); });
-  const fs = $("flow"); const keep = fs.value; fs.textContent = ""; Gd().flows.filter(f => !/team demo/i.test(f.name)).forEach((f, i) => { const o = el("option", "", f.name); o.value = Gd().flows.indexOf(f); fs.append(o); }); if (keep && [...fs.options].some(o => o.value === keep)) fs.value = keep;
-  fillCmds();
+  const pj = $("proj"); pj.textContent = ""; projects.forEach(p => { const o = el("option", "", p); o.value = p; pj.append(o); }); pj.value = P;
+  const sg = $("grp"); sg.textContent = ""; sims.filter(x => x.project === P).forEach(x => { const b = el("button", "", x.label + (sims.filter(y => y.file === x.file && y.project === P).length > 1 ? " · " + x.page : "")); b.setAttribute("aria-pressed", x.key === G); b.onclick = async () => { await loadSim(x.key); syncUI(); start(); }; sg.append(b); });
+  const fs = $("flow"); fs.textContent = ""; D.flows.forEach((f, i) => { if (/team demo/i.test(f.name)) return; const o = el("option", "", f.name); o.value = i; fs.append(o); });
+  fillCmds(); history.replaceState(null, "", "?sim=" + G);
 }
+$("proj").onchange = async () => { P = $("proj").value; const first = sims.find(x => x.project === P && /group b/i.test(x.label)) || sims.find(x => x.project === P); await loadSim(first.key); syncUI(); start(); };
 $("flow").onchange = start; $("restart").onclick = start;
-$("built").textContent = "Last sync from Penpot: " + new Date(D.builtAt).toLocaleString() + " · data " + D.hash;
-syncUI(); start();
+// comments (Google Sheet web app; the sync job copies them to the Penpot board)
+let CM = [], cflt = "here";
+const CURL = IDX.commentsWebApp;
+$("cname").value = localStorage.getItem("sim-name") || ""; $("ccode").value = localStorage.getItem("sim-code") || "";
+if (!CURL) { $("cbox").style.display = "none"; $("coff").style.display = "block"; }
+async function loadComments() {
+  if (!CURL || !$("ccode").value) { CM = []; renderComments(); return; }
+  try { const r = await (await fetch(CURL + "?action=list&fileId=" + encodeURIComponent(D.fileId) + "&code=" + encodeURIComponent($("ccode").value))).json(); CM = r.ok ? r.rows : []; $("cinfo").textContent = r.ok ? "" : "Passcode not accepted."; }
+  catch (e) { $("cinfo").textContent = "Could not load comments."; }
+  renderComments();
+}
+function renderComments() {
+  const L = $("clist"); if (!L) return; L.textContent = "";
+  const rows = CM.filter(c => cflt === "all" || c.screenKey === cur).sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  if (!rows.length) { L.append(el("div", "mute", $("ccode").value ? "No comments here yet." : "Type the team passcode to see and add comments.")); return; }
+  rows.forEach(c => { const d = el("div", "cm"); const h = el("small", "", (c.name || "Reviewer") + " · " + new Date(c.at).toLocaleString() + (cflt === "all" ? " · " + c.screen : "")); h.append(el("span", "tag" + (c.status === "new" ? " new" : ""), c.status === "new" ? "waiting for Penpot sync" : c.status)); d.append(h, document.createTextNode(c.text)); L.append(d); });
+}
+$("cflt").onclick = e => { if (e.target.dataset.f) { cflt = e.target.dataset.f; $("cflt").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.f === cflt)); renderComments(); } };
+$("ccode").onchange = () => { localStorage.setItem("sim-code", $("ccode").value); loadComments(); };
+$("cname").onchange = () => localStorage.setItem("sim-name", $("cname").value);
+$("cadd").onclick = async () => {
+  const text = $("ct").value.trim(); if (!text) return; if (!$("ccode").value) { $("cinfo").textContent = "Type the team passcode first."; return; }
+  const s = D.screens[cur], b = D.boards[cur];
+  $("cadd").disabled = true; $("cinfo").textContent = "Saving…";
+  try {
+    const r = await (await fetch(CURL, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify({ action: "add", code: $("ccode").value, name: $("cname").value, text,
+      project: D.project, file: D.file, fileId: D.fileId, pageId: D.pageId, boardId: b ? b.id : "", screenKey: cur, screen: s ? s.name : cur }) })).json();
+    if (r.ok) { $("ct").value = ""; $("cinfo").textContent = "Saved. It goes to Penpot at the next sync."; localStorage.setItem("sim-code", $("ccode").value); await loadComments(); }
+    else $("cinfo").textContent = r.error === "bad passcode" ? "Passcode not accepted." : "Not saved: " + r.error;
+  } catch (e) { $("cinfo").textContent = "Not saved (network)."; }
+  $("cadd").disabled = false;
+};
+$("built").textContent = "Last sync from Penpot: " + new Date(IDX.builtAt).toLocaleString() + " · " + sims.length + " simulators";
+await loadSim((sims.find(x => x.key === qs.get("sim")) || sims.find(x => x.project === P && /group b/i.test(x.label)) || sims.find(x => x.project === P)).key);
+syncUI(); start(); loadComments();
 })();
 </script>
 </body>

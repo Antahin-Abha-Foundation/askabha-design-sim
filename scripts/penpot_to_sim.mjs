@@ -1,16 +1,19 @@
-// Penpot -> simulator data. Reads the Play page of each group file through the Penpot RPC API
-// and writes site/data.json. Token comes only from the env var PENPOT_TOKEN (GitHub secret). Never print it.
-// Usage: node scripts/penpot_to_sim.mjs            (API mode)
-//        node scripts/penpot_to_sim.mjs --snap dir  (offline: dir/A.json, dir/B.json = page objects snapshots)
+// Penpot -> simulator data.
+// Scans every project of the Penpot team, finds pages whose name matches "pageMatch" (default "play")
+// and that hold phone boards (a board with a child board named "Chat"), and writes:
+//   site/sims/index.json          list of simulators (project, file, page)
+//   site/sims/<key>.json          screens, overlays, flows, board positions
+// Token comes only from the env var PENPOT_TOKEN (GitHub secret). Never print it.
+// Offline test: node scripts/penpot_to_sim.mjs --snap <file.json>  (one page-objects snapshot)
 import fs from "node:fs";
 import crypto from "node:crypto";
 
 const cfg = JSON.parse(fs.readFileSync(new URL("../sim.config.json", import.meta.url)));
 const ROOT = "00000000-0000-0000-0000-000000000000";
 const args = process.argv.slice(2);
-const snapDir = args.includes("--snap") ? args[args.indexOf("--snap") + 1] : null;
+const snap = args.includes("--snap") ? args[args.indexOf("--snap") + 1] : null;
 
-async function rpc(cmd, params) {
+export async function rpc(cmd, params) {
   const token = process.env.PENPOT_TOKEN;
   if (!token) throw new Error("PENPOT_TOKEN is not set");
   const r = await fetch(`${cfg.penpotBase}/api/rpc/command/${cmd}`, {
@@ -22,34 +25,18 @@ async function rpc(cmd, params) {
   return r.json();
 }
 
-async function loadPage(g) {
-  if (snapDir) return JSON.parse(fs.readFileSync(`${snapDir}/${g}.json`));
-  const gc = cfg.groups[g];
-  let pageId = gc.pageId;
-  if (!pageId) { // find the page by name
-    const file = await rpc("get-file", { id: gc.fileId });
-    const idx = file.data.pagesIndex;
-    pageId = Object.keys(idx).find(k => idx[k].name === cfg.pageName);
-    if (!pageId) throw new Error(`Group ${g}: page "${cfg.pageName}" not found`);
-    gc.pageId = pageId;
-    return { id: pageId, ...idx[pageId] };
-  }
-  const page = await rpc("get-page", { fileId: gc.fileId, pageId });
-  return { id: pageId, ...page };
-}
-
 // ---------- helpers on page objects ----------
 function textOf(o) {
   if (typeof o.characters === "string") return o.characters;
   const out = [];
-  const walk = (n, depth) => {
+  const walk = (n) => {
     if (!n) return;
     if (typeof n.text === "string") { out.push(n.text); return; }
-    for (const c of n.children || []) walk(c, depth + 1);
+    for (const c of n.children || []) walk(c);
     if (n.type === "paragraph") out.push("\n");
   };
-  walk(o.content, 0);
-  return out.join("").replace(/\n+$/,"");
+  walk(o.content);
+  return out.join("").replace(/\n+$/, "");
 }
 function pluginVal(o, key) {
   const pd = o.pluginData || {};
@@ -57,16 +44,18 @@ function pluginVal(o, key) {
   for (const ns of Object.values(pd)) if (ns && typeof ns === "object" && typeof ns[key] === "string") return ns[key];
   return null;
 }
+const isPhone = (O, o) => o && o.type === "frame" && (o.shapes || []).some(id => O[id]?.name === "Chat");
 
-export function convert(page, g) {
+export function convert(page) {
   const O = page.objects;
   const kids = (o) => (o.shapes || []).map(id => O[id]).filter(Boolean);
-  const isRow = (o) => (o.layoutFlexDir || o.layout_flex_dir || "").toString().startsWith("row");
+  const isRow = (o) => (o.layoutFlexDir || "").toString().startsWith("row");
   const ordered = (o) => kids(o).sort((a, b) => isRow(o) ? (Math.round(a.y / 40) - Math.round(b.y / 40)) || a.x - b.x : a.y - b.y || a.x - b.x);
   const allTexts = (o) => o.type === "text" ? [textOf(o)] : ordered(o).flatMap(allTexts);
   const tops = Object.values(O).filter(o => o.type === "frame" && o.parentId === ROOT && o.id !== ROOT);
   const key = (o) => pluginVal(o, "id") || o.id;
   const byId = Object.fromEntries(tops.map(o => [o.id, o]));
+  const clickable = (o) => (o.interactions || []).some(i => (i.eventType || "click") === "click");
 
   const action = (o) => {
     const it = (o.interactions || []).find(i => (i.eventType || "click") === "click");
@@ -79,108 +68,144 @@ export function convert(page, g) {
     return null;
   };
   const button = (o) => ({ label: allTexts(o).join(" ").trim(), ...action(o) });
+  // texts that are not inside a clickable board, and the clickable boards (deep)
+  const split = (o) => {
+    const texts = [], btns = [];
+    const walk = (n) => { for (const c of ordered(n)) { if (c.type === "frame" && clickable(c)) btns.push(button(c)); else if (c.type === "text") texts.push(textOf(c)); else walk(c); } };
+    walk(o); return { texts, btns };
+  };
 
   const card = (o) => {
     const title = (o.name || "").replace(/^Card:\s*/, "");
-    const btns = ordered(o).filter(c => (c.interactions || []).length || (c.name || "").startsWith("Card button")).map(button);
+    const btns = ordered(o).filter(c => clickable(c) || (c.name || "").startsWith("Card button")).map(button);
     const img = ordered(o).find(c => c.name === "Card image");
-    if (img) { // rich card (phone view)
+    if (img) {
       const body = ordered(o).find(c => c.name === "Card text");
       const it = ordered(img).filter(c => c.type === "text").map(textOf);
       const ti = it.findIndex(t => t.trim() === title.trim());
       const icon = ti > 0 ? it[0] : "", sub = ti >= 0 ? (it[ti + 1] || "") : (it[2] || "");
       return { icon, title, sub, color: img.fills?.[0]?.fillColor || "#0CA678", text: body ? allTexts(body).join("\n") : "", buttons: btns };
     }
-    // light card (overlay grid): "icon title" + "sub · sub · text"
     const tx = ordered(o).filter(c => c.type === "text");
     const head = tx[0] ? textOf(tx[0]) : title;
     const icon = head.endsWith(title) ? head.slice(0, head.length - title.length).trim() : "";
     const parts = tx[1] ? textOf(tx[1]).split(" · ") : [""];
     return { icon, title, sub: parts.slice(0, -1).join(" · "), color: tx[0]?.fills?.[0]?.fillColor || "#0CA678", text: parts.slice(-1)[0], buttons: btns };
   };
-  const cardsIn = (o) => {
-    const out = [];
-    const walk = (n) => { if (n.name?.startsWith("Card:")) out.push(card(n)); else kids(n).forEach(walk); };
-    walk(o); return out.sort((a, b) => 0);
-  };
   const orderedCards = (o) => { const list = []; const walk = (n) => { for (const c of ordered(n)) { if (c.name?.startsWith("Card:")) list.push(card(c)); else walk(c); } }; walk(o); return list; };
 
-  const screens = {}, overlays = {};
+  const screens = {}, overlays = {}, boards = {};
   for (const top of tops) {
     const id = key(top);
+    boards[id] = { id: top.id, x: Math.round(top.x), y: Math.round(top.y), w: Math.round(top.width || 360) };
     const chat = kids(top).find(c => c.name === "Chat");
     if (chat) {
-      const status = allTexts(kids(top).find(c => c.name === "Header") || {}).slice(-1)[0] || "online";
+      const header = kids(top).find(c => c.name === "Header");
+      const st = header ? allTexts(header) : [];
+      const status = st.find(t => /online|typing/i.test(t)) || "online";
       const items = [];
       for (const c of ordered(chat)) {
         const n = c.name || "";
-        if (n === "Note") items.push({ note: allTexts(c).join(" ") });
+        if (n.startsWith("Note")) items.push({ note: allTexts(c).join(" ") });
         else if (n === "Teacher message") {
-          const bubble = ordered(c).find(x => x.name?.startsWith("Bubble"));
-          const t = bubble ? ordered(bubble).filter(x => x.type === "text" && !x.name?.startsWith("Read receipt")).map(textOf).join(" ") : "";
           const re = ordered(c).find(x => x.name?.startsWith("Bot reaction"));
+          const t = allTexts(c).filter((x, i, a) => !(re && allTexts(re).includes(x))).join(" ").replace(/\s*✓✓\s*/g, " ").trim();
           items.push({ user: t, read: true, react: re ? allTexts(re).join("") : "" });
         }
         else if (n === "Typing indicator") items.push({ typing: true });
         else if (n.startsWith("Carousel")) {
           const tag = ordered(chat).find(x => x.name === "Swipe tag");
-          const ov = tag && action(tag)?.ov;
-          items.push({ carousel: orderedCards(c), fullFrom: ov || null });
+          items.push({ carousel: orderedCards(c), fullFrom: (tag && action(tag)?.ov) || null });
         }
         else if (n === "Swipe tag") continue;
-        else if (n === "AskAbha message" || n === "Form message") {
-          const parts = ordered(c);
-          const text = parts.filter(x => x.type === "text").map(textOf).join("\n");
-          const btns = parts.filter(x => x.type === "frame" && (x.interactions || []).length).map(button);
-          items.push({ bot: text, buttons: btns, form: n === "Form message" });
+        else if (clickable(c)) items.push({ btn: button(c), hi: n === "Say Hi" });
+        else {
+          const { texts, btns } = split(c);
+          const t = texts.join("\n").trim();
+          if (t || btns.length) items.push({ bot: t, buttons: btns, form: n === "Form message" });
         }
-        else if ((c.interactions || []).length) items.push({ btn: button(c), hi: n === "Say Hi" });
-        else { const t = allTexts(c).join("\n").trim(); if (t) items.push({ bot: t, buttons: [] }); }
       }
       const after = (top.interactions || []).find(i => i.eventType === "after-delay" && byId[i.destination]);
       screens[id] = { id, name: top.name, status, items, after: after ? { go: key(byId[after.destination]), ms: after.delay || 1200 } : null };
     } else {
-      const title = allTexts(kids(top).find(c => c.name === "Overlay title") || {})[0] || top.name;
-      const rows = ordered(top).filter(c => c.name?.startsWith("Row:")).map(r => { const t = allTexts(r); return { title: t[0] || "", sub: t[1] || "", ...action(r) }; });
+      const tt = kids(top).find(c => c.name === "Overlay title" || c.name === "List title");
+      const title = (tt ? allTexts(tt)[0] : null) || top.name;
+      const rowsBox = (n) => { const r = []; const walk = (m) => { for (const c of ordered(m)) { if (c.name?.startsWith("Row:")) r.push(c); else if (c.type === "frame") walk(c); } }; walk(n); return r; };
+      const rows = rowsBox(top).map(r => { const t = allTexts(r); return { title: t[0] || "", sub: t[1] || "", ...action(r) }; });
       const fields = ordered(top).filter(c => c.name?.startsWith("Field:")).map(f => ({ label: f.name.slice(7), value: allTexts(f).join("\n") }));
       const submit = ordered(top).find(c => c.name?.startsWith("Form button"));
       const grid = kids(top).find(c => c.name === "Cards");
-      let kind = rows.length ? "list" : fields.length ? "form" : grid ? "cards" : "toast";
+      const kind = rows.length ? "list" : fields.length ? "form" : grid ? "cards" : "toast";
       overlays[id] = { id, name: top.name, kind, title, rows, fields, submit: submit ? button(submit) : null,
-        cards: grid ? orderedCards(grid) : [], text: kind === "toast" ? allTexts(top) : [] };
+        cards: grid ? orderedCards(grid) : [], text: kind === "toast" ? allTexts(top).slice(0, 4) : [] };
     }
   }
-  // full carousel = the overlay cards (the phone shows only the first 2)
   for (const s of Object.values(screens)) for (const it of s.items) if (it.carousel && it.fullFrom && overlays[it.fullFrom]?.cards.length) {
     const rich = Object.fromEntries(it.carousel.map(c => [c.title, c]));
     it.carousel = overlays[it.fullFrom].cards.map(c => rich[c.title] ? { ...c, ...rich[c.title], buttons: c.buttons.length ? c.buttons : rich[c.title].buttons } : c);
   }
   const fl = page.options?.flows || page.flows || [];
-  const flows = (Array.isArray(fl) ? fl : Object.values(fl)).map(f => ({ name: f.name, start: byId[f.startingFrame] ? key(byId[f.startingFrame]) : null })).filter(f => f.start);
-  return { label: cfg.groups[g].label, fileId: cfg.groups[g].fileId, pageId: page.id, flows, screens, overlays,
-    boards: Object.fromEntries(tops.map(o => [key(o), o.id])) };
+  let flows = (Array.isArray(fl) ? fl : Object.values(fl)).map(f => ({ name: f.name, start: byId[f.startingFrame] ? key(byId[f.startingFrame]) : null })).filter(f => f.start && screens[f.start]);
+  if (!flows.length) { const first = Object.values(screens).sort((a, b) => boards[a.id].y - boards[b.id].y || boards[a.id].x - boards[b.id].x)[0]; if (first) flows = [{ name: "Start", start: first.id }]; }
+  return { flows, screens, overlays, boards };
+}
+
+function linkCheck(d) {
+  let tot = 0; const un = [];
+  const chk = (where) => (a) => { tot++; if (!a.go && !a.ov && !a.close) un.push(`${where} "${a.label || a.title}"`); };
+  for (const s of Object.values(d.screens)) for (const it of s.items) { (it.buttons || []).forEach(chk(s.id)); if (it.btn) chk(s.id)(it.btn); (it.carousel || []).forEach(c => c.buttons.forEach(chk(s.id + " card " + c.title))); }
+  for (const o of Object.values(d.overlays)) { o.rows.forEach(chk(o.id)); (o.cards || []).forEach(c => c.buttons.forEach(chk(o.id + " card " + c.title))); if (o.submit) chk(o.id)(o.submit); }
+  return { tot, un };
+}
+
+async function discover() {
+  const re = new RegExp(cfg.pageMatch || "play", "i");
+  const found = [];
+  const projects = await rpc("get-projects", { teamId: cfg.teamId });
+  for (const p of projects) {
+    if ((cfg.excludeProjects || []).includes(p.name) || (cfg.excludeProjects || []).includes(p.id)) continue;
+    const files = await rpc("get-project-files", { projectId: p.id });
+    for (const f of files) {
+      let file;
+      try { file = await rpc("get-file", { id: f.id }); } catch (e) { console.error(`skip file "${f.name}": ${e.message}`); continue; }
+      const idx = file.data?.pagesIndex || {};
+      const order = file.data?.pages || Object.keys(idx);
+      for (const pid of order) {
+        const pg = idx[pid]; if (!pg || !re.test(pg.name || "")) continue;
+        const O = pg.objects || {};
+        const phones = Object.values(O).filter(o => o.parentId === ROOT && isPhone(O, o)).length;
+        if (phones < (cfg.minPhones || 3)) continue;
+        found.push({ project: p.name, projectId: p.id, file: f.name, fileId: f.id, page: pg.name, pageId: pid, modifiedAt: f.modifiedAt || null, data: { id: pid, ...pg } });
+      }
+    }
+  }
+  return found;
 }
 
 async function main() {
-  const out = { teamId: cfg.teamId, penpotBase: cfg.penpotBase, builtAt: new Date().toISOString(), groups: {} };
-  for (const g of Object.keys(cfg.groups)) {
-    try { out.groups[g] = convert(await loadPage(g), g); }
-    catch (e) { console.error(`Group ${g}: ${e.message}`); }
+  const list = snap ? [{ project: "Snapshot", projectId: "snap", file: "Snapshot", fileId: "snap", page: "Play", pageId: "snap", data: JSON.parse(fs.readFileSync(snap)) }] : await discover();
+  fs.rmSync("site/sims", { recursive: true, force: true });
+  fs.mkdirSync("site/sims", { recursive: true });
+  const index = [];
+  for (const s of list) {
+    let d;
+    try { d = convert(s.data); } catch (e) { console.error(`convert failed for ${s.file} / ${s.page}: ${e.message}`); continue; }
+    const k = s.fileId.slice(0, 8) + "-" + s.pageId.slice(0, 8);
+    const label = cfg.labels?.[s.fileId] || s.file;
+    const body = { key: k, project: s.project, file: s.file, label, page: s.page, fileId: s.fileId, pageId: s.pageId, ...d };
+    fs.writeFileSync(`site/sims/${k}.json`, JSON.stringify(body));
+    const { tot, un } = linkCheck(d);
+    index.push({ key: k, project: s.project, projectId: s.projectId, file: s.file, label, page: s.page, fileId: s.fileId, pageId: s.pageId,
+      screens: Object.keys(d.screens).length, overlays: Object.keys(d.overlays).length, flows: d.flows.length, taps: tot, unlinked: un.length,
+      hash: crypto.createHash("sha256").update(JSON.stringify(body)).digest("hex").slice(0, 12) });
+    console.log(`${s.project} / ${s.file} / ${s.page}: ${Object.keys(d.screens).length} screens, ${Object.keys(d.overlays).length} overlays, ${d.flows.length} flows, ${tot} taps, ${un.length} not linked`);
+    un.slice(0, 8).forEach(u => console.log("  not linked: " + u));
   }
-  if (!Object.keys(out.groups).length) { console.error("No group could be read. Stop."); process.exit(1); }
-  const body = JSON.stringify({ ...out, builtAt: undefined });
-  out.hash = crypto.createHash("sha256").update(body).digest("hex").slice(0, 16);
-  fs.mkdirSync("site", { recursive: true });
-  fs.writeFileSync("site/data.json", JSON.stringify(out));
-  for (const [g, d] of Object.entries(out.groups)) { const s1 = Object.values(d.screens)[0]; if (process.env.SIM_DEBUG) console.log(g, JSON.stringify(s1).slice(0, 800)); } 
-  for (const [g, d] of Object.entries(out.groups)) {
-    let tot = 0; const un = [];
-    const chk = (where) => (a) => { tot++; if (!a.go && !a.ov && !a.close) un.push(`${where} "${a.label || a.title}"`); };
-    for (const s of Object.values(d.screens)) for (const it of s.items) { (it.buttons || []).forEach(chk(s.id)); if (it.btn) chk(s.id)(it.btn); (it.carousel || []).forEach(c => c.buttons.forEach(chk(s.id + " card " + c.title))); }
-    for (const o of Object.values(d.overlays)) { o.rows.forEach(chk(o.id)); (o.cards || []).forEach(c => c.buttons.forEach(chk(o.id + " card " + c.title))); if (o.submit) chk(o.id)(o.submit); }
-    console.log(`Group ${g}: ${Object.keys(d.screens).length} screens, ${Object.keys(d.overlays).length} overlays, ${d.flows.length} flows, ${tot} taps, ${un.length} not linked`);
-    un.slice(0, 15).forEach(u => console.log("  not linked: " + u));
-  }
-  console.log(`hash ${out.hash}`);
+  if (!index.length) { console.error("No simulator page found. Stop."); process.exit(1); }
+  index.sort((a, b) => a.project.localeCompare(b.project) || a.label.localeCompare(b.label));
+  const hash = crypto.createHash("sha256").update(JSON.stringify(index.map(i => i.hash))).digest("hex").slice(0, 16);
+  fs.writeFileSync("site/sims/index.json", JSON.stringify({ penpotBase: cfg.penpotBase, teamId: cfg.teamId, commentsWebApp: cfg.commentsWebApp || "", builtAt: new Date().toISOString(), hash, sims: index }));
+  fs.writeFileSync("site/data.json", JSON.stringify({ hash })); // used by the workflow to skip unchanged deploys
+  console.log(`${index.length} simulators, hash ${hash}`);
 }
-if (import.meta.url === `file://${process.argv[1]}`) main();
+if (import.meta.url === `file://${process.argv[1]}`) main().catch(e => { console.error(e.message); process.exit(1); });

@@ -85,7 +85,7 @@ textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;
 (async () => {
 const $ = id => document.getElementById(id);
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-let IDX, D, G, cur = null, timer = null;
+let IDX, D, G, cur = null, timer = null, hist = [];
 try { IDX = await (await fetch("sims/index.json", { cache: "no-store" })).json(); }
 catch (e) { $("chat").append(el("div", "note", "Could not load the simulator list.")); return; }
 const sims = IDX.sims, projects = [...new Set(sims.map(x => x.project))];
@@ -121,7 +121,7 @@ function renderItems(s, auto) {
 }
 function go(id, auto) {
   const s = Gd().screens[id]; if (!s) { toast("Screen not found: " + id); return; }
-  clearTimeout(timer); lock(); cur = id;
+  clearTimeout(timer); lock(); cur = id; if (!auto && hist[hist.length - 1] !== id) hist.push(id);
   chat.querySelectorAll(".typing").forEach(t => t.remove());
   const show = () => { $("st").textContent = s.status || "online"; renderItems(s, auto); end(); here();
     if (s.after) timer = setTimeout(() => go(s.after.go, true), Math.max(900, s.after.ms || 1200)); };
@@ -148,6 +148,7 @@ const keys = () => { const k = Object.values(Gd().overlays).find(o => o.kind ===
 function typed(raw) {
   const t = raw.trim(); if (!t) return; const rows = keys();
   const hit = rows.find(r => r.title.toLowerCase() === t.toLowerCase()) || rows.find(r => /any other/i.test(r.title));
+  if (/^back$/i.test(t) && (!hit || (!hit.go && !hit.ov))) { hist.pop(); const prev = hist.pop(); if (prev) go(prev); return; }
   if (hit) act(hit); else toast("No typed-word screen in Penpot yet.");
 }
 const inp = $("inp"), cm = $("cmds");
@@ -159,7 +160,7 @@ function here() {
   const s = Gd().screens[cur]; $("here").textContent = s ? s.name : "-";
   const board = D.boards[cur]; let u = IDX.penpotBase + "/#/workspace?team-id=" + IDX.teamId + "&file-id=" + D.fileId + "&page-id=" + D.pageId; if (board) u += "&board-id=" + board.id; $("pp").href = u; renderComments();
 }
-function start() { clearTimeout(timer); closeSheet(); chat.textContent = ""; const f = Gd().flows[$("flow").value] || Gd().flows[0]; if (f) go(f.start); }
+function start() { clearTimeout(timer); closeSheet(); chat.textContent = ""; hist = []; const f = Gd().flows[$("flow").value] || Gd().flows[0]; if (f) go(f.start); }
 function syncUI() {
   const pj = $("proj"); pj.textContent = ""; projects.forEach(p => { const o = el("option", "", p); o.value = p; pj.append(o); }); pj.value = P;
   const sg = $("grp"); sg.textContent = ""; sims.filter(x => x.project === P).forEach(x => { const b = el("button", "", x.label + (sims.filter(y => y.file === x.file && y.project === P).length > 1 ? " · " + x.page : "")); b.setAttribute("aria-pressed", x.key === G); b.onclick = async () => { await loadSim(x.key); syncUI(); start(); }; sg.append(b); });

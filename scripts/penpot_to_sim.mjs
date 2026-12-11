@@ -155,7 +155,8 @@ export function convert(page, g) {
     const rich = Object.fromEntries(it.carousel.map(c => [c.title, c]));
     it.carousel = overlays[it.fullFrom].cards.map(c => rich[c.title] ? { ...c, ...rich[c.title], buttons: c.buttons.length ? c.buttons : rich[c.title].buttons } : c);
   }
-  const flows = (page.options?.flows || page.flows || []).map(f => ({ name: f.name, start: byId[f.startingFrame] ? key(byId[f.startingFrame]) : null })).filter(f => f.start);
+  const fl = page.options?.flows || page.flows || [];
+  const flows = (Array.isArray(fl) ? fl : Object.values(fl)).map(f => ({ name: f.name, start: byId[f.startingFrame] ? key(byId[f.startingFrame]) : null })).filter(f => f.start);
   return { label: cfg.groups[g].label, fileId: cfg.groups[g].fileId, pageId: page.id, flows, screens, overlays,
     boards: Object.fromEntries(tops.map(o => [key(o), o.id])) };
 }
@@ -171,6 +172,7 @@ async function main() {
   out.hash = crypto.createHash("sha256").update(body).digest("hex").slice(0, 16);
   fs.mkdirSync("site", { recursive: true });
   fs.writeFileSync("site/data.json", JSON.stringify(out));
+  for (const [g, d] of Object.entries(out.groups)) { const s1 = Object.values(d.screens)[0]; if (process.env.SIM_DEBUG) console.log(g, JSON.stringify(s1).slice(0, 800)); } 
   for (const [g, d] of Object.entries(out.groups)) console.log(`Group ${g}: ${Object.keys(d.screens).length} screens, ${Object.keys(d.overlays).length} overlays, ${d.flows.length} flows`);
   console.log(`hash ${out.hash}`);
 }

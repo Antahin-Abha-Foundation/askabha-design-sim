@@ -29,6 +29,7 @@ jobs:
       - name: Read Penpot files and build data.json
         env:
           PENPOT_TOKEN: ${{ secrets.PENPOT_TOKEN }}
+          SIM_DEBUG: "1"
         run: node scripts/penpot_to_sim.mjs
       - name: Compare with the live site
         id: cmp

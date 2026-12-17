@@ -62,7 +62,7 @@ textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;
 .lb{display:block;width:100%;margin-top:6px;border:0;border-top:1px solid var(--line);background:none;color:var(--link);font:inherit;font-weight:600;padding:6px 0 0}
 .ok2{align-self:center;background:#E6F4EA;color:#2F9E44;border:1px solid #2F9E44;border-radius:12px;padding:3px 12px;font-size:12px;font-weight:700}
 .sw{align-self:center;background:#fff;color:var(--link);border:1px solid var(--link);border-radius:12px;padding:2px 10px;font-size:11px;font-weight:600}
-.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.next{background:#E8590C;color:#fff;border-color:#E8590C;font-weight:700}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.next{background:#E8590C;color:#fff;border-color:#E8590C;font-weight:700}.next:disabled{background:#c9d1d6;border-color:#c9d1d6;color:#fff;cursor:default}
 .col .sh{position:relative}.col .bar input{min-width:0}.col .bar button{flex:none;height:40px}#grp select{max-width:100%}
 .sec{font-size:11px;font-weight:700;color:#006F6B;margin:8px 0 2px}
 </style>
@@ -178,7 +178,7 @@ function cmpStep(id) { const i = D.steps.findIndex(x => x.id === id); return i <
 function cmpGo(i, quiet) {
   closeSheet(); cs = Math.max(0, Math.min(i, D.steps.length - 1)); const S = D.steps[cs]; cur = S.id;
   $("ct").textContent = S.task || S.title; $("cg").textContent = S.goal || ""; $("cs").textContent = S.step;
-  $("cn").textContent = S.nextLabel || "Next tap ▸"; $("cb").disabled = !S.back && cs === 0;
+  cmpNav(); $("cb").disabled = !S.back && cs === 0;
   const cols = $("cols"); cols.textContent = "";
   S.phones.forEach(P => cols.append(cmpCol(P, S)));
   here(); if (!quiet) cmpSend({ task: cmpTask(), step: cs });
@@ -211,17 +211,19 @@ function cmpCol(P, S) {
   c.append(ph); return c;
 }
 // the 4 phones are the full simulator (all cards, every tap, linked taps); Penpot gives the steps, links and comments
-let cfReady = false, cfQ = null, cfFree = false;
+let cfReady = false, cfQ = null, cfFree = false, cfEnd = false;
+// Next stays "Next tap" until all 4 phones reach the end; then Next is greyed and Restart becomes Play again
+function cmpNav() { const n = $("cn"), r = $("cr"); n.textContent = "Next tap ▸"; n.disabled = cfEnd && !cfFree; n.classList.toggle("off", n.disabled); r.textContent = cfEnd && !cfFree ? "⟲ Play again" : "⟲ Restart task"; r.classList.toggle("next", cfEnd && !cfFree); }
 const cmpTask = () => { const S = D.steps[cs] || D.steps[0]; return (S.task || S.title || "").replace(/^Task \d+ of \d+ · /, ""); };
 function cmpSend(m) { const f = $("cfi"); if (!f.src) f.src = "compare/engine.html?embed=1"; if (cfReady) f.contentWindow.postMessage(m.next ? { askabhaNext: 1 } : { askabhaGo: m }, "*"); else if (!m.next) cfQ = m; }
 function cmpNote() { $("cnote").textContent = cfFree ? "Free play: you left the task path. Every tap works, and the other phones follow in their own design. Restart task to go back." : "Tap the marked step in any phone, or Next tap: the other phones follow. Every other tap works too."; }
 addEventListener("message", ev => { const m = ev.data; if (!m || !m.askabhaEngine || !CMP()) return;
   if (m.ready) { cfReady = true; if (cfQ) { $("cfi").contentWindow.postMessage({ askabhaGo: cfQ }, "*"); cfQ = null; } }
   if (m.miss) toast("This task is not in the simulator script.");
-  if (m.state) { cfFree = m.state.free; cmpNote(); const k = m.state.end ? D.steps.length - 1 : Math.min(m.state.si, D.steps.length - 1); if (!cfFree && k !== cs) cmpGo(k, true); }
+  if (m.state) { cfFree = m.state.free; cfEnd = !!m.state.end; cmpNote(); cmpNav(); const k = m.state.end ? D.steps.length - 1 : Math.min(m.state.si, D.steps.length - 1); if (!cfFree && k !== cs) cmpGo(k, true); }
 });
-$("cn").onclick = () => { if (cfFree) return toast("Free play: press Restart task to follow the task again."); if (cs >= D.steps.length - 1) return cmpGo(0); cmpSend({ next: 1 }); }; $("cr").onclick = () => { cfFree = false; cmpGo(0); };
-$("cb").onclick = () => { cfFree = false; cmpGo(cs - 1); };
+$("cn").onclick = () => { if (cfFree) return toast("Free play: press Restart task to follow the task again."); if (cfEnd) return; cmpSend({ next: 1 }); }; $("cr").onclick = () => { cfFree = false; cfEnd = false; cmpGo(0); };
+$("cb").onclick = () => { cfFree = false; cfEnd = false; cmpGo(cs - 1); };
 
 // controls
 function here() {

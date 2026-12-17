@@ -6,7 +6,7 @@
 <title>AskAbha: four designs side by side</title>
 <meta name="claude:search" content="A WhatsApp-style simulator that plays the same teacher task on four AskAbha chatbot designs at once: V2 · 10 Dec 2026 (carousels), V3 · 16 Dec 2026 (lists), V4_1 · 17 Dec 2026 (lists first) and V4_2 · 17 Dec 2026 (smart mix of buttons, lists, cards and a profile form). Task mode counts taps; linked free play lets you tap any phone and shows what the other designs do for the same step. Also called a design comparison or tap-count comparison.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Work+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#0e1220,#e8ecf8);--mut:light-dark(#5a6275,#9aa3b8);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dcf0,#27304a);--cob:#1240e0;--acc:#ff4a1c;
 --wa:#008069;--chat:light-dark(#efeae2,#0b141a);--bot:light-dark(#ffffff,#202c33);--me:light-dark(#d9fdd3,#005c4b);--btn:light-dark(#0b7fc1,#53bdeb);--sheet:light-dark(#ffffff,#1f2c34)}
@@ -134,7 +134,30 @@ select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1p
 html.embed header.strip,html.embed .bar,html.embed .sum,html.embed #tabs{display:none!important}
 html.embed body{background:transparent}html.embed main.wrap{max-width:none;padding:0 4px}
 html.embed .task{display:none}
-html.embed{color-scheme:light}html.embed .col{display:flex;flex-direction:column}html.embed .col>.phone{margin-top:auto}
+html.embed{color-scheme:light}
+/* embed: same look as the Penpot mockups (cmplib.js) */
+html.embed{--wa:#075E54;--btn:#008069;--chat:#EFEAE2;--bot:#FFFFFF;--me:#D9FDD3;--ink:#111B21;--mut:#667781;--line:#E9EDEF;--sheet:#FFFFFF}
+html.embed body,html.embed .col,html.embed .col *{font-family:"Work Sans",system-ui,sans-serif}
+html.embed .col h3{font:700 15px/1.2 "Work Sans"}
+html.embed .col .sub{font-size:12px;color:#667781;min-height:0}
+html.embed .tapn{font:700 12px "Work Sans";color:#667781}html.embed .tapn::before{content:"Taps: "}
+html.embed .phone{border:5px solid #1F2C33;border-radius:24px;height:660px;min-height:0}
+html.embed .wh{background:#075E54;padding:10px 12px}
+html.embed .wh i{width:34px;height:34px;background:#F4B400;color:transparent}
+html.embed .wh b{font-size:15px;font-weight:600}html.embed .wh small{font-size:11px;color:#D1E7E3;opacity:1}
+html.embed .m{font-size:13px;line-height:1.3;color:#111B21;box-shadow:none;padding:8px 10px}
+html.embed .m .ft{font-size:11px;color:#667781}
+html.embed .bs button,html.embed .lb{font-size:13px;font-weight:600;color:#008069;box-shadow:none}
+html.embed .card{box-shadow:none}html.embed .card button{font-size:13px;color:#008069;border-top-color:#E9EDEF}
+html.embed .inp{background:#F0F2F5;padding:7px 10px}
+html.embed .inp .tb{font-size:12px;border-radius:18px;min-height:34px;padding:6px 12px}
+html.embed .inp .ib{width:34px;height:34px;background:#008069;font-size:0}html.embed .inp .ib::after{content:"➤";font-size:14px;color:#fff}
+html.embed .card{flex:0 0 210px;border-radius:10px}html.embed .card .img{height:auto;padding:10px 10px 2px;place-items:start;font:400 18px "Work Sans"}
+html.embed .card p{background:var(--cc);color:#fff;margin:0;padding:0 10px 10px}html.embed .card p b{font-size:13px;font-weight:700}html.embed .card p span{color:#fff;font-size:11px}
+html.embed .m.pre,html.embed .bs.pre,html.embed .car-w.pre{opacity:1}
+html.embed .hit:not(.cue){outline:none!important}
+html.embed .cue{outline:3px solid #E8590C!important;background:#FFF0E6!important}
+html.embed .col{display:flex;flex-direction:column}html.embed .col>.phone{margin-top:auto}
 .cue{outline:3px solid #E8590C!important;outline-offset:-3px;background:#FFF4EC!important}
 </style>
 </head>
@@ -610,7 +633,7 @@ class Phone{
   this.done=false;this.total=dry(this.k,e);
   for(const p of e.pre||[])this.bubble(p.slice(2),true);
   this.show(e.s,true);this.updSub();this.tick();}
- updSub(){const r=this.total;if(LINKED){this.sub.textContent='Free play, linked. Taps so far (top right).';this.el.classList.add('free');return}let s=this.free?'Exploring freely. Press Restart to replay the task.':r&&this.e.st.length?`Result in ${r.taps} tap${r.taps==1?'':'s'}${r.sw?` + ${r.sw} swipe${r.sw===1?'':'s'}`:''}`:'Explore: tap anything.';if(!this.free&&this.e?.note)s+='. '+this.e.note;this.sub.textContent=s;this.el.classList.toggle('free',this.free)}
+ updSub(){const r=this.total;if(LINKED){this.sub.textContent='Free play, linked. Taps so far (top right).';this.el.classList.add('free');return}let s=this.free?'Exploring freely. Press Restart to replay the task.':r&&this.e.st.length?`Result in ${r.taps} tap${r.taps==1?'':'s'}${r.sw?` + ${r.sw} swipe${r.sw===1?'':'s'}`:''}`:'Explore: tap anything.';if(!this.free&&this.e?.note&&!document.documentElement.classList.contains('embed'))s+='. '+this.e.note;this.sub.textContent=s;this.el.classList.toggle('free',this.free)}
  tick(){this.tapn.innerHTML=this.taps+(this.sw?` <small>+${this.sw} swipe${this.sw===1?'':'s'}</small>`:'');if(!this.free&&this.e&&!this.e.na&&this.si>=this.e.st.length&&!this.micro){this.done=true;if(this.e.st.length)this.el.classList.add('done')}}
  bubble(t,pre){this.feed.insertAdjacentHTML('beforeend',`<div class="m me${pre?' pre':''}">${esc(t)}<span class="tk">✓✓</span></div>`);this.scroll()}
  toast(t){this.feed.insertAdjacentHTML('beforeend',`<div class="toast">${esc(t)}</div>`);this.scroll()}
@@ -626,7 +649,7 @@ class Phone{
   const bt=V(m.btns,this.prof);
   if((m.ty==='b'||m.ty==='d')&&bt.length)h+=`<div class="bs${pc}">${bt.map(b=>`<button ${a} data-b="${esc(b)}">${m.cta?'↗ ':''}${esc(b)}</button>`).join('')}</div>`;
   if(m.ty==='l')h+=`<div class="bs${pc}"><button class="lb" ${a} data-list>☰ ${esc(m.btn)}</button></div>`;
-  if(m.ty==='c')h+=`<div class="car-w${pc}"><div class="car">${V(m.cards,this.prof).map((c,j)=>`<div class="card" data-j="${j}"><div class="img" style="background:${c.col}">${esc(c.ic)}</div><p><b>${esc(c.title)}</b><span>${esc(c.sub||'')}</span></p>${c.btns.map(b=>`<button ${a} data-c="${esc(c.title)}" data-cb="${esc(b)}">${esc(b)}</button>`).join('')}</div>`).join('')}</div>
+  if(m.ty==='c')h+=`<div class="car-w${pc}"><div class="car">${V(m.cards,this.prof).map((c,j)=>`<div class="card" data-j="${j}"><div class="img" style="background:${c.col}">${esc(c.ic)}</div><p style="--cc:${c.col}"><b>${esc(c.title)}</b><span>${esc(c.sub||'')}</span></p>${c.btns.map(b=>`<button ${a} data-c="${esc(c.title)}" data-cb="${esc(b)}">${esc(b)}</button>`).join('')}</div>`).join('')}</div>
    <div class="cnav"><button data-nav="-1" aria-label="Previous card">‹</button><span>card 1 of ${V(m.cards,this.prof).length} · swipe →</span><button data-nav="1" aria-label="Next card">›</button></div></div>`;
   return h;}
  carPos(c){const w=(c.querySelector('.card')?.offsetWidth||1)+8;const j=Math.round(c.scrollLeft/w);const n=c.children.length;c.parentElement.querySelector('.cnav span').textContent=`card ${Math.min(n,j+1)} of ${n} · swipe →`}

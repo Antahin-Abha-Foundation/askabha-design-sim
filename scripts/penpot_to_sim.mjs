@@ -298,19 +298,19 @@ async function penpotExtras(s, d) {
 
 async function main() {
   const list = snap ? [{ project: "Snapshot", projectId: "snap", file: "Snapshot", fileId: "snap", page: "Play", pageId: "snap", data: JSON.parse(fs.readFileSync(snap)) }] : await discover();
-  fs.rmSync("site/sims", { recursive: true, force: true }); fs.rmSync("site/debug", { recursive: true, force: true });
+  fs.rmSync("site/sims", { recursive: true, force: true });
   fs.mkdirSync("site/sims", { recursive: true });
   const index = [];
   for (const s of list) if (s.compare) (CACHE.pagesOf[s.fileId] ||= []).push(s.pageId);
   for (const s of list) {
     let d;
-    if (process.env.SIM_DUMP && s.compare && !fs.existsSync("site/debug")) { fs.mkdirSync("site/debug", { recursive: true }); fs.writeFileSync("site/debug/compare_page.json", JSON.stringify(s.data)); }
     try { d = s.compare ? convertCompare(s.data) : convert(s.data); } catch (e) { console.error(`convert failed for ${s.file} / ${s.page}: ${e.message}`); continue; }
     const k = crypto.createHash("sha1").update(s.fileId + "/" + s.pageId).digest("hex").slice(0, 12);
     const label = s.compare ? s.page : (cfg.labels?.[s.fileId] || s.file);
     const body = { key: k, project: s.project, file: s.file, label, page: s.page, fileId: s.fileId, pageId: s.pageId, ...d };
     if (!snap) { try { Object.assign(body, await penpotExtras(s, d)); } catch (e) { console.error(`  share link / comments: ${e.message}`); } }
     fs.writeFileSync(`site/sims/${k}.json`, JSON.stringify(body));
+    if (process.env.SIM_DUMP && d.kind === "compare") console.log("DUMP " + k + " " + JSON.stringify(body)); // dry run only: output for checking
     const { tot, un } = linkCheck(d);
     index.push({ key: k, kind: d.kind || "play", project: s.project, projectId: s.projectId, file: s.file, label, page: s.page, fileId: s.fileId, pageId: s.pageId,
       screens: Object.keys(d.screens).length, overlays: Object.keys(d.overlays).length, flows: d.flows.length, taps: tot, unlinked: un.length,
@@ -324,6 +324,7 @@ async function main() {
   index.sort((a, b) => a.project.localeCompare(b.project) || a.label.localeCompare(b.label, undefined, { numeric: true }));
   const hash = crypto.createHash("sha256").update(JSON.stringify(index.map(i => i.hash))).digest("hex").slice(0, 16);
   fs.writeFileSync("site/sims/index.json", JSON.stringify({ penpotBase: cfg.penpotBase, teamId: cfg.teamId, commentsWebApp: cfg.commentsWebApp || "", builtAt: new Date().toISOString(), hash, sims: index }));
+  if (process.env.SIM_DUMP) console.log("DUMPINDEX " + fs.readFileSync("site/sims/index.json", "utf8"));
   fs.writeFileSync("site/data.json", JSON.stringify({ hash })); // used by the workflow to skip unchanged deploys
   console.log(`${index.length} simulators, hash ${hash}`);
 }

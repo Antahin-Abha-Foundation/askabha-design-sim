@@ -163,6 +163,7 @@ export function convertCompare(page) {
   const allTexts = (o) => o.type === "text" ? [textOf(o)] : ordered(o).flatMap(allTexts);
   const T1 = (o) => allTexts(o).join(" ").replace(/\s+/g, " ").trim();
   const tap = (o) => pluginVal(o, "tap") === "1";
+  const colorOf = (t) => { let c = null; const w = (n) => { if (!n || c) return; if (n.fills?.[0]?.fillColor && typeof n.text === "string") { c = n.fills[0].fillColor; return; } (n.children || []).forEach(w); }; w(t.content); return c || t.fills?.[0]?.fillColor || null; };
   const tops = Object.values(O).filter(o => o.type === "frame" && o.parentId === ROOT && STEP_ID.test(pluginVal(o, "id") || ""));
   const byId = Object.fromEntries(tops.map(o => [o.id, pluginVal(o, "id")]));
   const nav = (o) => { const it = (o.interactions || []).find(i => (i.eventType || "click") === "click" && byId[i.destination]); return it ? byId[it.destination] : null; };
@@ -219,11 +220,12 @@ export function convertCompare(page) {
     const loose = kids(top).filter(c => c.type === "text");
     const cols = phones.map(ph => {
       const col = loose.filter(t => t.x >= ph.x - 4 && t.x < ph.x + ph.width && t.y < ph.y).sort((a, b) => a.y - b.y).map(textOf);
-      return { label: col[0] || ph.name.slice(8), status: col[1] || "", next: col[2] || "", color: loose.find(t => textOf(t) === col[0])?.fills?.[0]?.fillColor || "#111B21", board: ph.id, ...phoneOf(ph) };
+      const lt = loose.find(t => textOf(t) === col[0]);
+      return { label: col[0] || ph.name.slice(8), status: col[1] || "", next: col[2] || "", color: (lt && colorOf(lt)) || "#111B21", board: ph.id, ...phoneOf(ph) };
     });
     const navs = Object.fromEntries(kids(top).filter(c => (c.name || "").startsWith("Nav · ")).map(c => [c.name.slice(6).toLowerCase(), { label: T1(c), to: nav(c) }]));
     const tapTo = (() => { for (const ph of phones) for (const o of Object.values(O)) if (tap(o) && nav(o)) { let p = o; while (p && p.id !== ph.id && p.parentId !== ROOT) p = O[p.parentId]; if (p && p.id === ph.id) return nav(o); } return null; })();
-    return { id, board: top.id, title: (bt[0] || top.name).replace(/^Task \d+ of \d+ · /, ""), task: bt[0] || "", goal: bt[1] || "", step: bt.find(t => /^Step /.test(t)) || "",
+    return { id, board: top.id, title: (bt[0] || top.name).replace(/^Task \d+ of \d+ · /, ""), task: bt[0] || "", goal: bt.slice(1).find(t => !/^Step \d/.test(t) && t.trim()) || "", step: bt.find(t => /^Step /.test(t)) || "",
       phones: cols, next: navs.next?.to || tapTo, nextLabel: navs.next?.label || "Next tap ▸", back: navs.back?.to || null, restart: navs.restart?.to || null };
   });
   const boards = Object.fromEntries(steps.map(s => [s.id, { id: s.board }]));

@@ -62,6 +62,7 @@ textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;
 .ok2{align-self:center;background:#E6F4EA;color:#2F9E44;border:1px solid #2F9E44;border-radius:12px;padding:3px 12px;font-size:12px;font-weight:700}
 .sw{align-self:center;background:#fff;color:var(--link);border:1px solid var(--link);border-radius:12px;padding:2px 10px;font-size:11px;font-weight:600}
 .nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.next{background:#E8590C;color:#fff;border-color:#E8590C;font-weight:700}
+.col .sh{position:relative}.col .bar input{min-width:0}.col .bar button{flex:none;height:40px}#grp select{max-width:100%}
 .sec{font-size:11px;font-weight:700;color:#006F6B;margin:8px 0 2px}
 </style>
 </head>
@@ -204,7 +205,8 @@ function cmpCol(P, S) {
     if (P.sheet.kind === "list") P.sheet.secs.forEach(sec => { if (sec.title) sh.append(el("div", "sec", sec.title)); sec.rows.forEach(r => { const b = el("button", "rw"); const t = el("span", "", r.title); if (r.sub) t.append(el("small", "", r.sub)); b.append(t, el("span", "rd")); sh.append(tapEl(b, r.tap)); }); });
     if (P.sheet.kind === "form") { const f = el("div", "fl"); P.sheet.fields.forEach(x => { f.append(el("label", "", x.label)); f.append(tapEl(el("div", "", x.value), x.tap)); }); sh.append(f); if (P.sheet.save) sh.append(tapEl(el("button", "sv", P.sheet.save.label), P.sheet.save.tap)); }
     w.append(sh); ph.append(w); }
-  ph.querySelectorAll(".chat").forEach(x => requestAnimationFrame(() => x.scrollTop = x.scrollHeight));
+  requestAnimationFrame(() => { ph.querySelectorAll(".chat").forEach(x => x.scrollTop = x.scrollHeight);
+    ph.querySelectorAll(".sh").forEach(x => { const t = x.querySelector(".tap"); if (t) x.scrollTop = Math.max(0, t.offsetTop - x.clientHeight / 2); }); });
   c.append(ph); return c;
 }
 $("cn").onclick = cmpNext; $("cr").onclick = () => cmpGo(0);
@@ -236,7 +238,7 @@ function renderComments() {
   const L = $("clist"); if (!L) return; L.textContent = "";
   const all = (D.comments || []).filter(t => !t.resolved || cflt === "all");
   const rows = all.filter(t => cflt === "all" || t.screenKey === cur).sort((a, b) => (b.seqn || 0) - (a.seqn || 0));
-  if (!rows.length) { L.append(el("div", "mute", cflt === "all" ? "No comments in this file yet." : "No comments on this screen yet.")); return; }
+  if (!rows.length) { L.append(el("div", "mute", cflt === "all" ? (CMP() ? "No comments on this task yet." : "No comments in this file yet.") : (CMP() ? "No comments on this step yet." : "No comments on this screen yet."))); return; }
   rows.forEach(t => { const d = el("div", "cm");
     const scr = CMP() ? ((D.steps.find(x => x.id === t.screenKey) || {}).step || "Board") : (D.screens[t.screenKey]?.name || (D.overlays[t.screenKey] ? "Overlay" : "Board"));
     t.items.forEach((c, i) => { const h = el("small", "", (i ? "↳ " : "#" + (t.seqn || "") + " · ") + (c.name || "Reviewer") + " · " + new Date(c.at).toLocaleString() + (i === 0 && cflt === "all" ? " · " + scr : ""));

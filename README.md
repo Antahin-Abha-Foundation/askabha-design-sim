@@ -9,6 +9,7 @@ turns every phone board into a chat screen, and publishes the simulator to GitHu
 | Converter: scans ALL projects of the team, every page whose name has "Play" and 3+ phone boards -> `site/sims/` | `scripts/penpot_to_sim.mjs` |
 | Simulator page | `site/index.html` |
 | Sync job (every 15 min, on push, or "Run workflow") | `.github/workflows/sync.yml` |
+| Four designs side by side (V2, V3, V4_1, V4_2): static page, copied from the project simulator, not built from Penpot. URL: `<pages-url>/compare/` | `site/compare/index.html` |
 
 ## Rules for designers in Penpot
 - Page name must stay `1 · Play (every tap works)`.

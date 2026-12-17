@@ -62,7 +62,7 @@ textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;
 .lb{display:block;width:100%;margin-top:6px;border:0;border-top:1px solid var(--line);background:none;color:var(--link);font:inherit;font-weight:600;padding:6px 0 0}
 .ok2{align-self:center;background:#E6F4EA;color:#2F9E44;border:1px solid #2F9E44;border-radius:12px;padding:3px 12px;font-size:12px;font-weight:700}
 .sw{align-self:center;background:#fff;color:var(--link);border:1px solid var(--link);border-radius:12px;padding:2px 10px;font-size:11px;font-weight:600}
-.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.next{background:#E8590C;color:#fff;border-color:#E8590C;font-weight:700}.next:disabled{background:#c9d1d6;border-color:#c9d1d6;color:#fff;cursor:default}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.next{background:#E8590C;color:#fff;border-color:#E8590C;font-weight:700}.lseg{display:inline-flex;margin-left:6px}.lseg .btn{border-radius:0}.lseg .btn:first-child{border-radius:20px 0 0 20px}.lseg .btn:last-child{border-radius:0 20px 20px 0;margin-left:-1px}.lseg .btn[aria-pressed=true]{background:#006F6B;border-color:#006F6B;color:#fff}.next:disabled{background:#c9d1d6;border-color:#c9d1d6;color:#fff;cursor:default}
 .col .sh{position:relative}.col .bar input{min-width:0}.col .bar button{flex:none;height:40px}#grp select{max-width:100%}
 .sec{font-size:11px;font-weight:700;color:#006F6B;margin:8px 0 2px}
 </style>
@@ -70,7 +70,7 @@ textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;
 <body>
 <div class="wrap" id="wrap">
  <div id="cmp"><div class="ch"><div><h2 id="ct"></h2><div class="mute" id="cg"></div></div><div class="st" id="cs"></div></div><div class="cols" id="cols"></div><div id="cfree"><iframe id="cfi" title="Free play: every tap works" loading="lazy"></iframe></div>
-  <div class="nav"><span><button class="btn" id="cb">◂ Back</button> <button class="btn" id="cr">⟲ Restart task</button></span><span class="mute" id="cnote">Orange outline = the next tap in each design. Tap it, or tap any other button, row or card: every tap works.</span><button class="btn next" id="cn">Next tap ▸</button><button class="btn next" id="cx">◂ Back to the task step</button></div></div>
+  <div class="nav"><span><button class="btn" id="cb">◂ Back</button> <button class="btn" id="cr">⟲ Restart task</button> <span class="lseg" role="group" aria-label="Taps per list"><button class="btn" id="cl3" aria-pressed="true" title="Open list, pick a row, press Send">List = 3 taps</button><button class="btn" id="cl2" aria-pressed="false" title="Open list, pick a row (sends at once)">List = 2</button></span></span><span class="mute" id="cnote">Orange outline = the next tap in each design. Tap it, or tap any other button, row or card: every tap works.</span><button class="btn next" id="cn">Next tap ▸</button><button class="btn next" id="cx">◂ Back to the task step</button></div></div>
  <div class="phone" id="phone">
   <div class="hd"><div class="av"></div><div><b>AskAbha</b><small id="st">online</small></div></div>
   <div class="chat" id="chat" aria-live="polite"></div>
@@ -218,11 +218,14 @@ const cmpTask = () => { const S = D.steps[cs] || D.steps[0]; return (S.task || S
 function cmpSend(m) { const f = $("cfi"); if (!f.src) f.src = "compare/engine.html?embed=1"; if (cfReady) f.contentWindow.postMessage(m.next ? { askabhaNext: 1 } : { askabhaGo: m }, "*"); else if (!m.next) cfQ = m; }
 function cmpNote() { $("cnote").textContent = cfFree ? "Free play: you left the task path. Every tap works, and the other phones follow in their own design. Restart task to go back." : "Tap the marked step in any phone, or Next tap: the other phones follow. Every other tap works too."; }
 addEventListener("message", ev => { const m = ev.data; if (!m || !m.askabhaEngine || !CMP()) return;
-  if (m.ready) { cfReady = true; if (cfQ) { $("cfi").contentWindow.postMessage({ askabhaGo: cfQ }, "*"); cfQ = null; } }
+  if (m.ready) { cfReady = true; $("cfi").contentWindow.postMessage({ askabhaLC: cfLC }, "*"); if (cfQ) { $("cfi").contentWindow.postMessage({ askabhaGo: cfQ }, "*"); cfQ = null; } }
   if (m.miss) toast("This task is not in the simulator script.");
   if (m.state) { cfFree = m.state.free; cfEnd = !!m.state.end; cmpNote(); cmpNav(); const k = m.state.end ? D.steps.length - 1 : Math.min(m.state.si, D.steps.length - 1); if (!cfFree && k !== cs) cmpGo(k, true); }
 });
 $("cn").onclick = () => { if (cfFree) return toast("Free play: press Restart task to follow the task again."); if (cfEnd) return; cmpSend({ next: 1 }); }; $("cr").onclick = () => { cfFree = false; cfEnd = false; cmpGo(0); };
+let cfLC = 3;
+function cmpLC(v) { cfLC = v; $("cl3").setAttribute("aria-pressed", v === 3); $("cl2").setAttribute("aria-pressed", v === 2); const f = $("cfi"); if (cfReady) f.contentWindow.postMessage({ askabhaLC: v }, "*"); cfFree = false; cfEnd = false; cmpGo(0); }
+$("cl3").onclick = () => cmpLC(3); $("cl2").onclick = () => cmpLC(2);
 $("cb").onclick = () => { cfFree = false; cfEnd = false; cmpGo(cs - 1); };
 
 // controls

@@ -134,6 +134,7 @@ select{font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1p
 html.embed header.strip,html.embed .bar,html.embed .sum,html.embed #tabs{display:none!important}
 html.embed body{background:transparent}html.embed main.wrap{max-width:none;padding:0 4px}
 html.embed .task{display:none}
+.cue{outline:3px solid #E8590C!important;outline-offset:-3px;background:#FFF4EC!important}
 </style>
 </head>
 <body>
@@ -816,7 +817,7 @@ if(new URLSearchParams(location.search).has('embed')){document.documentElement.c
   let i=TASKS.findIndex(t=>norm(t[1])===norm(g.task));if(i<0)i=TASKS.findIndex(t=>norm(g.task).includes(norm(t[1]))||norm(t[1]).includes(norm(g.task)));
   if(i<0){tell({miss:'task'});return}
   load(i);for(let n=0;n<(g.step||0);n++){busy=false;phones.forEach(p=>{p.catching=false});next()}busy=false;
-  const p=phones[g.phone];if(!p){tell({ok:1});return}
+  const p=phones[g.phone];if(!p){tell({ok:1,at:g.step||0});return}
   const d=g.d||{};const want=norm(d.text);
   const find=()=>{let pool=[...p.el.querySelectorAll('button,[data-b],[data-list],[data-r],[data-row],.row')];
    if(d.card){const cards=[...p.el.querySelectorAll('.card')].filter(c=>norm(c.textContent).includes(norm(d.card)));if(cards.length)pool=pool.filter(e=>cards.some(c=>c.contains(e)))}
@@ -829,6 +830,16 @@ if(new URLSearchParams(location.search).has('embed')){document.documentElement.c
   if(d.type){await wait(300);p.tb.click();tell({ok:1});return}
   if(hit){hit.scrollIntoView({block:'nearest',inline:'nearest'});hit.click();if(hit.matches('.row')){await wait(250);const sd=p.sheet.querySelector('.send:not([disabled])');if(sd)sd.click()}tell({ok:1,hit:1})}
   else{p.toast('Tap “'+(d.text||'')+'” again here: this screen is live.');tell({ok:1,hit:0})}});
+ addEventListener('message',ev=>{if(ev.data&&ev.data.askabhaNext){busy=false;next()}});
+ const cue=()=>{document.querySelectorAll('.cue').forEach(e=>e.classList.remove('cue'));
+  phones.forEach(p=>{if(!p.e||p.e.na||p.free||p.done||p.catching)return;const st=p.e.st[p.si];if(typeof st!=='string')return;
+   const [a,bt]=st.split('›');let el=null;
+   if(bt){const c=[...p.el.querySelectorAll('[data-cb]')].filter(e=>e.dataset.c===a&&e.dataset.cb===bt).pop();el=c||null}
+   if(!el){const open=p.sheet.classList.contains('on');if(open)el=(p.picked&&p.sheet.querySelector('.send:not([disabled])'))||[...p.sheet.querySelectorAll('.row')].find(e=>e.dataset.r===a)||null;
+    if(!el)el=[...p.feed.querySelectorAll('[data-b]')].filter(e=>e.dataset.b===a).pop()||null;
+    if(!el&&!open){const r=[...p.feed.querySelectorAll('[data-list]')].pop();if(r)el=r}}
+   if(el){el.classList.add('cue');if(el.closest('.car')){const car=el.closest('.car');const card=el.closest('.card');if(card&&(card.offsetLeft<car.scrollLeft||card.offsetLeft>car.scrollLeft+car.clientWidth-20))0}}})};
+ let last='';setInterval(()=>{cue();if(!phones.length)return;const si=Math.max(...phones.map(p=>p.si||0)),fr=phones.some(p=>p.free),end=phones.every(p=>!p.e||p.e.na||p.done||p.si>=p.e.st.length);const k=si+'|'+fr+'|'+end+'|'+cur;if(k!==last){last=k;tell({state:{si,free:fr,end,task:TASKS[cur]&&TASKS[cur][1]}})}},300);
  tell({ready:1})}
 }
 

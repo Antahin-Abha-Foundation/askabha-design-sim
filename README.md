@@ -24,7 +24,7 @@ turns every phone board into a chat screen, and publishes the simulator to GitHu
 ## Compare walkthrough (4 designs)
 - Built with the Penpot builder in the project files (design/penpot_compare/). Each step board: `Header band`, 4 `Phone · <design>` boards, `Nav · Back / Restart / Next`.
 - The next tap in each phone has plugin data `tap=1` (orange outline). Click it or Next tap.
-- Any other tap (button, list row, card, type bar) opens `site/compare/engine.html` (the 4-design simulator script) at the same step. Every tap works there, and the other 3 phones follow in their own design. "Back to the task step" returns to the Penpot step. Screens off the task path come from that script, not from Penpot. Keep the task titles the same in Penpot and in the script.
+- The 4 phones are `site/compare/engine.html` (the 4-design simulator script, embed mode): all cards, all elements, every tap works, and a tap in one phone makes the other phones follow. The next tap has an orange outline. Penpot gives the task list, the steps, "Edit in Penpot", "Comment in Penpot" and the comments for each step. Keep the task titles the same in Penpot and in the script.
 - One share link per file covers all task pages, so "Comment in Penpot" opens the exact step board.
 - Test a branch without deploy: Actions -> Sync -> Run workflow -> dry_run.
 

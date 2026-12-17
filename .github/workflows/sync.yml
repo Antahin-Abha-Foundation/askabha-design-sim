@@ -3,7 +3,12 @@ name: Sync simulator from Penpot
 on:
   schedule:
     - cron: "*/15 3-16 * * 1-6"   # every 15 min, 08:30-22:15 IST, Mon-Sat
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build only, no deploy (test a branch)"
+        type: boolean
+        default: false
   push:
     branches: [main]
 
@@ -30,6 +35,7 @@ jobs:
         env:
           PENPOT_TOKEN: ${{ secrets.PENPOT_TOKEN }}
           SIM_DEBUG: "1"
+          SIM_DUMP: ${{ inputs.dry_run && '1' || '' }}
         run: node scripts/penpot_to_sim.mjs
       - name: Compare with the live site
         id: cmp
@@ -39,14 +45,21 @@ jobs:
           OLD=$(curl -fsS "$URL" 2>/dev/null | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{try{console.log(JSON.parse(s).hash)}catch{console.log('')}})" || true)
           echo "new=$NEW old=$OLD"
           if [ "$NEW" != "$OLD" ] || [ "${{ github.event_name }}" != "schedule" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; else echo "changed=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Keep the build for checking (dry run)
+        if: inputs.dry_run
+        uses: actions/upload-artifact@v4
+        with:
+          name: site-dry-run
+          path: site
+          retention-days: 3
       - uses: actions/upload-pages-artifact@v3
-        if: steps.cmp.outputs.changed == 'true'
+        if: steps.cmp.outputs.changed == 'true' && !inputs.dry_run
         with:
           path: site
 
   deploy:
     needs: build
-    if: needs.build.outputs.changed == 'true'
+    if: needs.build.outputs.changed == 'true' && !inputs.dry_run
     runs-on: ubuntu-latest
     environment:
       name: github-pages

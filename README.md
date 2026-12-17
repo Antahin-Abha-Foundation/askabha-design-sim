@@ -9,7 +9,7 @@ turns every phone board into a chat screen, and publishes the simulator to GitHu
 | Converter: scans ALL projects of the team, every page whose name has "Play" and 3+ phone boards -> `site/sims/` | `scripts/penpot_to_sim.mjs` |
 | Simulator page | `site/index.html` |
 | Sync job (every 15 min, on push, or "Run workflow") | `.github/workflows/sync.yml` |
-| Four designs side by side (V2, V3, V4_1, V4_2): static page, copied from the project simulator, not built from Penpot. URL: `<pages-url>/compare/` | `site/compare/index.html` |
+| Four designs side by side (V2, V3, V4_1, V4_2): every page of a Penpot file whose top boards carry plugin data id `Tnn-kk` (one board per step, 4 phones each). Shown in compare mode of the same page; `/compare/` opens it. | `scripts/penpot_to_sim.mjs` (`convertCompare`) |
 
 ## Rules for designers in Penpot
 - Page name must stay `1 · Play (every tap works)`.
@@ -20,6 +20,12 @@ turns every phone board into a chat screen, and publishes the simulator to GitHu
 - Overlays: rows named `Row: …` = list; boards named `Field: …` = form; a `Cards` board = all cards.
 - The list overlay titled "Type a word or /" holds the typed words and "/" commands.
 - Flows on the page become the flow picker (the "Team demo" flow is hidden).
+
+## Compare walkthrough (4 designs)
+- Built with the Penpot builder in the project files (design/penpot_compare/). Each step board: `Header band`, 4 `Phone · <design>` boards, `Nav · Back / Restart / Next`.
+- The next tap in each phone has plugin data `tap=1` (orange outline). Click it or Next tap.
+- One share link per file covers all task pages, so "Comment in Penpot" opens the exact step board.
+- Test a branch without deploy: Actions -> Sync -> Run workflow -> dry_run.
 
 ## Secret
 `PENPOT_TOKEN`: a Penpot personal access token (Penpot -> Your account -> Integrations -> Access tokens).

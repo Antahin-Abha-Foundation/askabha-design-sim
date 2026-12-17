@@ -48,10 +48,28 @@ button:disabled{opacity:.55;cursor:default}
 textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;padding:8px}textarea{min-height:70px}
 .cm{border-top:1px solid var(--line);padding:8px 0;font-size:14px}.cm small{color:var(--sub);display:block}.tag{font-size:11px;border-radius:8px;padding:1px 6px;background:#e7f5ee;color:var(--link);margin-left:6px}.tag.new{background:#fff3c4;color:#5c4813}
 .pri{background:var(--link);color:#fff;border-color:var(--link)}
+/* compare walkthrough: 4 designs side by side, one board per step */
+#cmp{display:none;flex:1 1 1290px;max-width:1340px}.cmpmode #cmp{display:block}.cmpmode #phone{display:none}.cmpmode .noncmp{display:none}.cmp-only{display:none}.cmpmode .cmp-only{display:flex}
+.ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;background:#E6F7F7;border-radius:12px;padding:12px 16px;margin-bottom:12px}
+.ch h2{margin:0;font-size:20px;color:#00313B}.ch .st{font-weight:700;color:#006F6B;white-space:nowrap}
+.cols{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}.col{width:314px}
+.col h3{margin:0;font-size:15px}.col .s1{font-size:12px;color:var(--sub)}.col .s2{font-size:12px;font-weight:700;color:#E8590C;min-height:17px;margin-bottom:6px}.col .s2.ok{color:#2F9E44}
+.col .phone{width:314px;height:640px;border-width:6px;border-radius:26px}.col .chat{justify-content:flex-end}.col .b,.col .qb{font-size:13px}.col .cd{flex-basis:200px}
+.tap{outline:3px solid #E8590C!important;outline-offset:-3px;background:#FFF0E6!important;cursor:pointer}
+.na{align-self:center;background:#fff;border-radius:10px;padding:12px 14px;color:var(--sub);font-size:13px;max-width:92%}.na b{display:block;font-size:14px}
+.doc{background:#F5F6F6;border-radius:6px;padding:6px 8px;margin-top:6px;font-size:12px;font-weight:600}
+.lb{display:block;width:100%;margin-top:6px;border:0;border-top:1px solid var(--line);background:none;color:var(--link);font:inherit;font-weight:600;padding:6px 0 0}
+.ok2{align-self:center;background:#E6F4EA;color:#2F9E44;border:1px solid #2F9E44;border-radius:12px;padding:3px 12px;font-size:12px;font-weight:700}
+.sw{align-self:center;background:#fff;color:var(--link);border:1px solid var(--link);border-radius:12px;padding:2px 10px;font-size:11px;font-weight:600}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px}.next{background:#E8590C;color:#fff;border-color:#E8590C;font-weight:700}
+.col .sh{position:relative}.col .bar input{min-width:0}.col .bar button{flex:none;height:40px}#grp select{max-width:100%}
+.sec{font-size:11px;font-weight:700;color:#006F6B;margin:8px 0 2px}
 </style>
 </head>
 <body>
-<div class="wrap">
+<div class="wrap" id="wrap">
+ <div id="cmp"><div class="ch"><div><h2 id="ct"></h2><div class="mute" id="cg"></div></div><div class="st" id="cs"></div></div><div class="cols" id="cols"></div>
+  <div class="nav"><span><button class="btn" id="cb">◂ Back</button> <button class="btn" id="cr">⟲ Restart task</button></span><span class="mute">Orange outline = the next tap in each design. Click it, or Next tap.</span><button class="btn next" id="cn">Next tap ▸</button></div></div>
  <div class="phone" id="phone">
   <div class="hd"><div class="av"></div><div><b>AskAbha</b><small id="st">online</small></div></div>
   <div class="chat" id="chat" aria-live="polite"></div>
@@ -62,8 +80,9 @@ textarea,.in{width:100%;font:inherit;border:1px solid #c9d1d6;border-radius:8px;
   <p class="mute">Built automatically from the Penpot design files. Change a screen in Penpot and this page updates after the next sync (about 15 min). Tap buttons and cards like in WhatsApp, or type words and "/".</p>
   <div class="row"><label class="mute" for="proj">Project</label><select id="proj"></select></div>
   <div class="row"><span class="seg" id="grp"></span></div>
-  <div class="row"><select id="flow" aria-label="Flow"></select><button class="btn" id="restart">Restart</button></div>
-  <div class="row"><label class="mute"><input type="checkbox" id="notes" checked> Show design notes</label></div>
+  <div class="row noncmp"><select id="flow" aria-label="Flow"></select><button class="btn" id="restart">Restart</button></div>
+  <div class="row noncmp"><label class="mute"><input type="checkbox" id="notes" checked> Show design notes</label></div>
+  <p class="mute cmp-only">Four designs side by side. Each step shows the same moment in every design, with the next tap marked.</p>
   <div class="panel">
    <div>You are on: <span class="here" id="here">-</span></div>
    <div class="row"><a class="btn" id="pp" target="_blank" rel="noopener">Edit in Penpot (team) ↗</a></div>
@@ -139,7 +158,7 @@ function openOverlay(id) {
   if (o.kind === "cards") { const r = el("div", "car"); o.cards.forEach(c => r.append(card(c))); s.append(r); }
 }
 // typed words: uses the KEYS overlay rows from Penpot
-const keys = () => { const k = Object.values(Gd().overlays).find(o => o.kind === "list" && /type a word/i.test(o.title)); return k ? k.rows : []; };
+const keys = () => { const k = Object.values(Gd().overlays || {}).find(o => o.kind === "list" && /type a word/i.test(o.title)); return k ? k.rows : []; };
 function typed(raw) {
   const t = raw.trim(); if (!t) return; const rows = keys();
   const hit = rows.find(r => r.title.toLowerCase() === t.toLowerCase()) || rows.find(r => /any other/i.test(r.title));
@@ -147,21 +166,68 @@ function typed(raw) {
   if (hit) act(hit); else toast("No typed-word screen in Penpot yet.");
 }
 const inp = $("inp"), cm = $("cmds");
-function fillCmds() { cm.textContent = ""; keys().filter(r => r.title.startsWith("/")).forEach(r => { const b = el("button", "", r.title + (r.sub ? " · " + r.sub : "")); b.type = "button"; b.onclick = () => { cm.classList.remove("on"); inp.value = ""; typed(r.title); }; cm.append(b); }); }
+function fillCmds() { cm.textContent = ""; if (CMP()) return; keys().filter(r => r.title.startsWith("/")).forEach(r => { const b = el("button", "", r.title + (r.sub ? " · " + r.sub : "")); b.type = "button"; b.onclick = () => { cm.classList.remove("on"); inp.value = ""; typed(r.title); }; cm.append(b); }); }
 inp.oninput = () => cm.classList.toggle("on", inp.value.startsWith("/") && !inp.value.includes(" "));
 $("bar").onsubmit = e => { e.preventDefault(); cm.classList.remove("on"); const v = inp.value; inp.value = ""; typed(v); };
+
+// ---------- compare walkthrough (4 designs side by side, read from Penpot) ----------
+let cs = 0;
+const CMP = () => D.kind === "compare";
+function cmpStep(id) { const i = D.steps.findIndex(x => x.id === id); return i < 0 ? 0 : i; }
+function cmpGo(i) {
+  closeSheet(); cs = Math.max(0, Math.min(i, D.steps.length - 1)); const S = D.steps[cs]; cur = S.id;
+  $("ct").textContent = S.task || S.title; $("cg").textContent = S.goal || ""; $("cs").textContent = S.step;
+  $("cn").textContent = S.nextLabel || "Next tap ▸"; $("cb").disabled = !S.back && cs === 0;
+  const cols = $("cols"); cols.textContent = "";
+  S.phones.forEach(P => cols.append(cmpCol(P, S)));
+  here();
+}
+const cmpNext = () => { const S = D.steps[cs]; if (S.next) cmpGo(cmpStep(S.next)); else cmpGo(cs + 1 < D.steps.length ? cs + 1 : 0); };
+function tapEl(e, on) { if (on) { e.classList.add("tap"); e.title = "Next tap"; e.onclick = ev => { ev.stopPropagation(); cmpNext(); }; } else e.onclick = () => {}; return e; }
+function cmpCol(P, S) {
+  const c = el("div", "col"), h = el("h3", "", P.label); h.style.color = P.color || ""; c.append(h, el("div", "s1", P.status), el("div", "s2" + (/done/i.test(P.next) ? " ok" : ""), P.next));
+  const ph = el("div", "phone"), hd = el("div", "hd"), av = el("div", "av"), nm = el("div"); nm.append(el("b", "", "AskAbha"), el("small", "", "automated helper")); hd.append(av, nm);
+  const ch = el("div", "chat"); ph.append(hd, ch);
+  if (P.na) { const n = el("div", "na"); n.append(el("b", "", "Not in this design"), document.createTextNode(P.na)); ch.append(n); }
+  for (const it of P.items || []) {
+    if (it.user != null) { const w = el("div", "u"), bb = el("div", "bb", it.user); bb.append(el("span", "tk", "✓✓")); w.append(bb); ch.append(w); continue; }
+    if (it.bot != null) { const b = el("div", "b", it.bot); if (it.doc) b.append(el("div", "doc", it.doc));
+      if (it.list) b.append(tapEl(el("button", "lb", "☰ " + it.list.label), it.list.tap)); if (it.form) b.append(tapEl(el("button", "lb", "☰ " + it.form.label), it.form.tap));
+      tapEl(b, it.tap); ch.append(b); continue; }
+    if (it.btn) { ch.append(tapEl(el("button", "qb", it.btn.label), it.btn.tap)); continue; }
+    if (it.carousel) { const r = el("div", "car"); it.carousel.forEach(cd => { const d = el("div", "cd"), a = el("div", "art"); a.style.background = cd.color; if (cd.icon) a.append(el("div", "ic", cd.icon)); a.append(el("div", "ti", cd.title)); if (cd.sub) a.append(el("small", "", cd.sub)); d.append(a); cd.buttons.forEach(b => d.append(tapEl(el("button", "cb", b.label), b.tap))); r.append(d); }); ch.append(r); continue; }
+    if (it.swipe) { ch.append(el("div", "sw", it.swipe)); continue; }
+    if (it.react) { const us = ch.querySelectorAll(".b"); const last = us[us.length - 1]; if (last) { const r = el("span", "re", it.react); last.style.position = "relative"; last.append(r); } continue; }
+    if (it.done) { ch.append(el("div", "ok2", it.done)); continue; }
+  }
+  const bar = el("div", "bar"), inp = el("input"); inp.readOnly = true; inp.value = P.typed || ""; inp.placeholder = "Type a message"; const sb = el("button", "", "➤"); bar.append(inp, tapEl(sb, P.sendTap)); ph.append(bar);
+  if (P.sheet) { const w = el("div", "sheet"), sh = el("div", "sh"); sh.append(el("h3", "", P.sheet.title));
+    if (P.sheet.kind === "list") P.sheet.secs.forEach(sec => { if (sec.title) sh.append(el("div", "sec", sec.title)); sec.rows.forEach(r => { const b = el("button", "rw"); const t = el("span", "", r.title); if (r.sub) t.append(el("small", "", r.sub)); b.append(t, el("span", "rd")); sh.append(tapEl(b, r.tap)); }); });
+    if (P.sheet.kind === "form") { const f = el("div", "fl"); P.sheet.fields.forEach(x => { f.append(el("label", "", x.label)); f.append(tapEl(el("div", "", x.value), x.tap)); }); sh.append(f); if (P.sheet.save) sh.append(tapEl(el("button", "sv", P.sheet.save.label), P.sheet.save.tap)); }
+    w.append(sh); ph.append(w); }
+  requestAnimationFrame(() => { ph.querySelectorAll(".chat").forEach(x => x.scrollTop = x.scrollHeight);
+    ph.querySelectorAll(".sh").forEach(x => { const t = x.querySelector(".tap"); if (t) x.scrollTop = Math.max(0, t.offsetTop - x.clientHeight / 2); }); });
+  c.append(ph); return c;
+}
+$("cn").onclick = cmpNext; $("cr").onclick = () => cmpGo(0);
+$("cb").onclick = () => { const S = D.steps[cs]; cmpGo(S.back ? cmpStep(S.back) : cs - 1); };
+
 // controls
 function here() {
-  const s = Gd().screens[cur]; $("here").textContent = s ? s.name : "-";
+  const s = CMP() ? null : Gd().screens[cur]; $("here").textContent = CMP() ? (D.steps[cs].task + " · " + D.steps[cs].step) : (s ? s.name : "-");
   const board = D.boards[cur]; let u = IDX.penpotBase + "/#/workspace?team-id=" + IDX.teamId + "&file-id=" + D.fileId + "&page-id=" + D.pageId; if (board) u += "&board-id=" + board.id; $("pp").href = u;
   let v = IDX.penpotBase + "/#/view?file-id=" + D.fileId + "&page-id=" + D.pageId + "&section=comments"; if (board) v += "&frame-id=" + board.id; if (D.shareId) v += "&share-id=" + D.shareId; $("pc").href = v;
   renderComments();
 }
-function start() { clearTimeout(timer); closeSheet(); chat.textContent = ""; hist = []; const f = Gd().flows[$("flow").value] || Gd().flows[0]; if (f) go(f.start); }
+function start() { document.body.classList.toggle("cmpmode", CMP()); $("cflt").querySelector("[data-f=all]").textContent = CMP() ? "All steps of this task" : "All in this file"; $("cflt").querySelector("[data-f=here]").textContent = CMP() ? "This step" : "This screen";
+  if (CMP()) { clearTimeout(timer); return cmpGo(0); }
+  clearTimeout(timer); closeSheet(); chat.textContent = ""; hist = []; const f = Gd().flows[$("flow").value] || Gd().flows[0]; if (f) go(f.start); }
 function syncUI() {
   const pj = $("proj"); pj.textContent = ""; projects.forEach(p => { const o = el("option", "", p); o.value = p; pj.append(o); }); pj.value = P;
-  const sg = $("grp"); sg.textContent = ""; sims.filter(x => x.project === P).forEach(x => { const b = el("button", "", x.label + (sims.filter(y => y.file === x.file && y.project === P).length > 1 ? " · " + x.page : "")); b.setAttribute("aria-pressed", x.key === G); b.onclick = async () => { await loadSim(x.key); syncUI(); start(); }; sg.append(b); });
-  const fs = $("flow"); fs.textContent = ""; D.flows.forEach((f, i) => { if (/team demo/i.test(f.name)) return; const o = el("option", "", f.name); o.value = i; fs.append(o); });
+  const sg = $("grp"); sg.textContent = ""; const mine = sims.filter(x => x.project === P);
+  if (mine.length > 6) { const se = el("select"); se.setAttribute("aria-label", "Task"); mine.forEach(x => { const o = el("option", "", x.label); o.value = x.key; se.append(o); }); se.value = G; se.onchange = async () => { await loadSim(se.value); syncUI(); start(); }; sg.append(se); }
+  else mine.forEach(x => { const b = el("button", "", x.label + (sims.filter(y => y.file === x.file && y.project === P).length > 1 ? " · " + x.page : "")); b.setAttribute("aria-pressed", x.key === G); b.onclick = async () => { await loadSim(x.key); syncUI(); start(); }; sg.append(b); });
+  const fs = $("flow"); fs.textContent = ""; (D.flows || []).forEach((f, i) => { if (/team demo/i.test(f.name)) return; const o = el("option", "", f.name); o.value = i; fs.append(o); });
   fillCmds(); history.replaceState(null, "", "?sim=" + G);
 }
 $("proj").onchange = async () => { P = $("proj").value; const first = sims.find(x => x.project === P && /group b/i.test(x.label)) || sims.find(x => x.project === P); await loadSim(first.key); syncUI(); start(); };
@@ -172,9 +238,9 @@ function renderComments() {
   const L = $("clist"); if (!L) return; L.textContent = "";
   const all = (D.comments || []).filter(t => !t.resolved || cflt === "all");
   const rows = all.filter(t => cflt === "all" || t.screenKey === cur).sort((a, b) => (b.seqn || 0) - (a.seqn || 0));
-  if (!rows.length) { L.append(el("div", "mute", cflt === "all" ? "No comments in this file yet." : "No comments on this screen yet.")); return; }
+  if (!rows.length) { L.append(el("div", "mute", cflt === "all" ? (CMP() ? "No comments on this task yet." : "No comments in this file yet.") : (CMP() ? "No comments on this step yet." : "No comments on this screen yet."))); return; }
   rows.forEach(t => { const d = el("div", "cm");
-    const scr = D.screens[t.screenKey]?.name || (D.overlays[t.screenKey] ? "Overlay" : "Board");
+    const scr = CMP() ? ((D.steps.find(x => x.id === t.screenKey) || {}).step || "Board") : (D.screens[t.screenKey]?.name || (D.overlays[t.screenKey] ? "Overlay" : "Board"));
     t.items.forEach((c, i) => { const h = el("small", "", (i ? "↳ " : "#" + (t.seqn || "") + " · ") + (c.name || "Reviewer") + " · " + new Date(c.at).toLocaleString() + (i === 0 && cflt === "all" ? " · " + scr : ""));
       if (i === 0 && t.resolved) h.append(el("span", "tag", "resolved")); d.append(h, el("div", "", c.text)); });
     L.append(d); });

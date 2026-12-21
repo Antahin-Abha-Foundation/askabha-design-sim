@@ -34,7 +34,9 @@ turns every phone board into a chat screen, and publishes the simulator to GitHu
 
 Link: https://antahin-abha-foundation.github.io/askabha-design-sim/demo/
 
-Settings in the link: `?v=V4_1|V4_2&lang=en|bn&task=<task id>` (the page writes them when you change the switch, language or task, so a copied link opens the same view).
+Happy path (default): 14 tasks in 6 groups. The "All cases (31)" switch shows all 31 tasks. Next follows the controlled steps in both modes; every tap and typed word works in both.
+
+Settings in the link: `?v=V4_1|V4_2&lang=en|bn&all=1&task=<task id>` (the page writes them when you change the switch, language or task, so a copied link opens the same view).
 
 ## Secret
 `PENPOT_TOKEN`: a Penpot personal access token (Penpot -> Your account -> Integrations -> Access tokens).

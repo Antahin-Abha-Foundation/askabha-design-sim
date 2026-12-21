@@ -36,6 +36,10 @@ Link: https://antahin-abha-foundation.github.io/askabha-design-sim/demo/
 
 Happy path (default): 14 tasks in 6 groups. The "All cases (31)" switch shows all 31 tasks. Next follows the controlled steps in both modes; every tap and typed word works in both.
 
+During one visit the demo remembers what the user does: the language picked in the chat, the details given in the form, saved and recent activities. They carry on to the next task. A page reload clears them (the link settings stay).
+
+Content: Maths and EVS pedagogy files; English from the English Curriculum Structure file (Class 1–5, 212 learning outcomes; Bengali topic names are a draft).
+
 Settings in the link: `?v=V4_1|V4_2&lang=en|bn&all=1&task=<task id>` (the page writes them when you change the switch, language or task, so a copied link opens the same view).
 
 ## Secret

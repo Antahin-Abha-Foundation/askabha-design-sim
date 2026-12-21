@@ -322,8 +322,8 @@ bn:{msgsOn:"মেসেজ চালু করুন", startAgain:"আবার
  noEvs:"EVS ক্লাস ৩ থেকে শুরু।",moreT:"আরও অধ্যায়",moreS:"আরও উপ-অধ্যায়",moreA:"আরও কার্যকলাপ"
 }};
 const CHROME={
- en:{allc:"All cases (31)",happyGroups:["Getting an activity","Finding activities","Saved activities","Question papers","Rating","Help"],dv:["V4_1 · Lists","V4_2 · Cards"],next:"Next",done:"Done ✓",restart:"Restart",groups:["Getting started","Finding activities","Saved activities","Question papers and projects","Rating","Help and settings","Not in Release 1"]},
- bn:{allc:"সব কাজ (৩১)",happyGroups:["কার্যকলাপ পাওয়া","কার্যকলাপ খোঁজা","সেভ করা কার্যকলাপ","প্রশ্নপত্র","মূল্যায়ন","সাহায্য"],dv:["V4_1 · তালিকা","V4_2 · কার্ড"],next:"পরের ধাপ",done:"শেষ ✓",restart:"আবার শুরু",groups:["শুরু করা","কার্যকলাপ খোঁজা","সেভ করা কার্যকলাপ","প্রশ্নপত্র ও প্রকল্প","মূল্যায়ন","সাহায্য ও সেটিংস","রিলিজ ১-এ নেই"]}
+ en:{allc:"All cases (31)",happyc:"Happy path (14)",swTip:"Switch between the happy path (14 tasks) and all cases (31 tasks)",happyGroups:["Getting an activity","Finding activities","Saved activities","Question papers","Rating","Help"],dv:["V4_1 · Lists","V4_2 · Cards"],next:"Next",done:"Done ✓",restart:"Restart",groups:["Getting started","Finding activities","Saved activities","Question papers and projects","Rating","Help and settings","Not in Release 1"]},
+ bn:{allc:"সব কাজ (৩১)",happyc:"মূল কাজ (১৪)",swTip:"মূল কাজ (১৪টি) আর সব কাজ (৩১টি)-এর মধ্যে বদলান",happyGroups:["কার্যকলাপ পাওয়া","কার্যকলাপ খোঁজা","সেভ করা কার্যকলাপ","প্রশ্নপত্র","মূল্যায়ন","সাহায্য"],dv:["V4_1 · তালিকা","V4_2 · কার্ড"],next:"পরের ধাপ",done:"শেষ ✓",restart:"আবার শুরু",groups:["শুরু করা","কার্যকলাপ খোঁজা","সেভ করা কার্যকলাপ","প্রশ্নপত্র ও প্রকল্প","মূল্যায়ন","সাহায্য ও সেটিংস","রিলিজ ১-এ নেই"]}
 };
 const BND="০১২৩৪৫৬৭৮৯";
 function dg(x){return S.lang==="bn"?String(x).replace(/[0-9]/g,d=>BND[d]):String(x)}
@@ -809,7 +809,7 @@ function chrome(){const C=CHROME[PL],sel=$("task"),v=sel.value||"new";
   const nm=x=>esc(PL==="bn"?x[3]:x[2]),nb=n=>n;
   if(ALLC){sel.innerHTML=C.groups.map((g,gi)=>`<optgroup label="${esc(g)}">`+TASKS.filter(x=>x[0]===gi).map(x=>`<option value="${x[1]}">${nb(TASKS.indexOf(x)+1)}. ${nm(x)}</option>`).join("")+`</optgroup>`).join("")}
   else{let n=0;sel.innerHTML=HAPPY.map((ids,gi)=>`<optgroup label="${esc(C.happyGroups[gi])}">`+ids.map(id=>{const x=TASKS.find(y=>y[1]===id);return `<option value="${id}">${nb(++n)}. ${nm(x)}</option>`}).join("")+`</optgroup>`).join("")}
-  $("allcases").checked=ALLC;$("allLbl").textContent=C.allc;
+  $("allcases").checked=ALLC;$("allLbl").textContent=ALLC?C.allc:C.happyc;$("allsw").title=C.swTip;$("allcases").setAttribute("aria-label",C.swTip);
   sel.value=v;if(sel.value!==v)sel.value=sel.options[0].value;document.querySelectorAll("#pvar button").forEach((b,i)=>{b.textContent=C.dv[i];b.classList.toggle("on",b.dataset.v===VAR)});document.title="NRICH ECCE AskAbha chatbot · "+VAR;syncUrl();requestAnimationFrame(fitBar);document.querySelectorAll("#plang button").forEach(b=>b.classList.toggle("on",b.dataset.l===PL));$("restart").title=C.restart;$("restart").setAttribute("aria-label",C.restart);document.documentElement.lang=PL}
 if(QS.get("lang")==="bn")PL="bn";
 if(QS.get("task")){const tv=QS.get("task");if(TASKS.some(x=>x[1]===tv)){if(!ALLC&&!HAPPY.flat().includes(tv))ALLC=true;chrome();$("task").value=tv}}

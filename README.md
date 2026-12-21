@@ -28,6 +28,14 @@ turns every phone board into a chat screen, and publishes the simulator to GitHu
 - One share link per file covers all task pages, so "Comment in Penpot" opens the exact step board.
 - Test a branch without deploy: Actions -> Sync -> Run workflow -> dry_run.
 
+## End-user demo (V4_1 and V4_2, one link)
+
+`site/demo/index.html` is the end-user demo: 31 tasks, English and Bengali, and a switch between V4_1 (lists) and V4_2 (cards). It is one static file; the Penpot sync does not change it.
+
+Link: https://antahin-abha-foundation.github.io/askabha-design-sim/demo/
+
+Settings in the link: `?v=V4_1|V4_2&lang=en|bn&task=<task id>` (the page writes them when you change the switch, language or task, so a copied link opens the same view).
+
 ## Secret
 `PENPOT_TOKEN`: a Penpot personal access token (Penpot -> Your account -> Integrations -> Access tokens).
 Add it only in GitHub: Settings -> Secrets and variables -> Actions. Never paste it in chat or in a file.

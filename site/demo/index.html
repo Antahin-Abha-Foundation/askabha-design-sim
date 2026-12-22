@@ -348,7 +348,10 @@ function rTopic(r){return tops(r.c,r.s)[r.ti]}
 function rLo(r){return rSub(r)[1][r.ai]}
 function actName(l){return l[4]||l[1].replace(/\.\s*$/,"")}
 function rTitle(r){return actName(rLo(r))}
-function lastIn(f){for(let i=S.hist.length-1;i>=0;i--)if(f(S.hist[i]))return S.hist[i];return null}
+function lastIn(f){for(let i=S.hist.length-1;i>=0;i--)if(f(S.hist[i]))return S.hist[i];const P=S.past||[];for(let i=P.length-1;i>=0;i--)if(f(P[i]))return P[i];return null}
+/* returning teacher: earlier visits in every class, subject, topic and sub-topic (one activity each); order varies so the "last" one differs per class */
+function pastAll(){const P=[];[1,2,3,4,5].forEach(c=>{const ss=subjOf(c).slice();for(let k=0;k<c%ss.length;k++)ss.push(ss.shift());
+  ss.forEach(s=>tops(c,s).forEach((tp,ti)=>tp[1].forEach((sb,si)=>{if(sb[1].length)P.push(R(c,s,ti,si,sb[1].length>1?(ti+si)%(sb[1].length-1):0))})))});return P}
 function pathOf(r,from){const a=[t("cls",r.c),t(r.s),nm(rTopic(r)[0]),nm(rSub(r)[0])];return a.slice(from||0).concat(["*"+rTitle(r)+"*"]).join(" › ")}
 function contRow(key,r){S.resR=S.resR||{};S.resR[key]=Object.assign({},r);return {k:"res:"+key,l:t("contRow"),d:cut(t("contRowD",rTitle(r)),72),h:"▶",col:"#1e7d4f",cb:t("open")}}
 function actRow(k,l){return {k,l:cut(actName(l),24),d:cut(l[4]?(l[5]+" · "+l[1]):actName(l),72)}}
@@ -751,7 +754,7 @@ function preState(kind){
   if(kind==="new"||kind==="guest"){S.member=kind==="new";if(kind==="guest")S.prof={name:"",full:"",role:-1,school:"",udise:"",classes:[],subjects:[]};
     day(t("today"));me(t("hi"));return [langMsg()]}
   S.lang=PL;document.body.classList.toggle("bn",PL==="bn");
-  if(kind==="ret"){if(!(MEM.prof&&MEM.prof.name))S.prof.classes=[3,4];S.hist=[R(4,"evs",0,0,0),R(3,"english",3,1,0),R(3,"maths",0,4,1)];day(t("yesterday"));deliver(BASE).forEach(botMsg);clock+=60*0;day(t("today"));me(t("hi"));return [welcomeBack()]}
+  if(kind==="ret"){if(!(MEM.prof&&MEM.prof.name))S.prof.classes=[1,2,3,4,5];S.past=pastAll();S.hist=[R(4,"evs",0,0,0),R(3,"english",3,1,0),R(3,"maths",0,4,1)];day(t("yesterday"));deliver(BASE).forEach(botMsg);clock+=60*0;day(t("today"));me(t("hi"));return [welcomeBack()]}
   if(kind==="nudge"){day(t("yesterday"));deliver(R(3,"maths",0,4,1)).forEach(botMsg);deliver(BASE).forEach(botMsg);day(t("today"));return [starList(t("nudge",S.prof.name),"sa:")]}
   day(t("today"));me(t("hi"));
   let r=BASE;if(kind==="last")r=R(3,"maths",1,0,2);

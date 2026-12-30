@@ -677,7 +677,7 @@ function typed(txt,fromCmd){
   if(["HI","HELLO","HII","নমস্কার","হাই"].includes(u)){if(!S.lang)return [langMsg()];if(!S.member)return [langMsg()];if(S.hist.length)return [welcomeBack()];return [{text:t("helloName",S.prof.name)},classMsg()]}
   if(u==="MENU"||u==="মেনু")return [menuMsg()];
   if(u==="NEXT"||u==="পরের")return handle("btn:next");
-  if(u==="SAVED"||u==="সেভ")return savedMsgs();
+  if(!SCOPE8&&(u==="SAVED"||u==="সেভ"))return savedMsgs();
   if(u==="HELP"||u==="সাহায্য"){S.help=true;return [{text:t("help"),btns:[K("btn:menu",t("seeMenu"))]}]}
   if(u==="START")return [{text:t("restarted"),btns:[K("btn:menu",t("seeMenu"))]}];
   if(["ENGLISH","ইংরেজি"].includes(u)){const was=S.lang;S.lang="en";document.body.classList.remove("bn");setPL("en");return [{text:t("langSet"),btns:[K("btn:next",t("nextAct")),K("btn:menu",t("seeMenu"))]}]}
@@ -699,7 +699,7 @@ function openPre(){$("chat").classList.add("hide");const c2=$("chat2");c2.classL
 function closePre(){$("chat2").classList.add("hide");$("chat").classList.remove("hide");chatEl=$("chat");$("hname").textContent="NRICH ECCE AskAbha";$("back").classList.remove("show");scroll();cue()}
 
 /* ---------- commands popup ---------- */
-function showCmds(){const c=$("cmds");c.innerHTML=[["MENU","cmdMenu"],["NEXT","cmdNext"],["SAVED","cmdSaved"],["HELP","cmdHelp"],["STOP","cmdStop"]].filter(x=>!(SCOPE8&&x[0]==="SAVED")).map(x=>`<button data-cmd="${x[0]}"><b>/${x[0]}</b><span>${t(x[1])}</span></button>`).join("");c.classList.add("show")}
+function showCmds(){if(SCOPE8)return;const c=$("cmds");c.innerHTML=[["MENU","cmdMenu"],["NEXT","cmdNext"],["SAVED","cmdSaved"],["HELP","cmdHelp"],["STOP","cmdStop"]].filter(x=>!(SCOPE8&&x[0]==="SAVED")).map(x=>`<button data-cmd="${x[0]}"><b>/${x[0]}</b><span>${t(x[1])}</span></button>`).join("");c.classList.add("show")}
 function hideCmds(){$("cmds").classList.remove("show")}
 function updRb(){$("rb").textContent=$("inp").value.trim()?"➤":"🎤"}
 
@@ -739,11 +739,14 @@ const TASKS=[
  [5,"broke2","Something goes wrong twice: raise a ticket","দুবার ভুল হলে: টিকিট খোলা","broke2",["retry","tk:raise"]],
  [6,"voice","Ask with a voice note","ভয়েস মেসেজে জানতে চাওয়া","ret",[{mic:1},"act:1"]]
 ];
-if(SCOPE8){const KEEP=["new","guest","guestskip","ret","retcls","retsubj","lang","all","top","end","cls","subj","miss","help","stop","broke","broke2"];
-  for(let i=TASKS.length-1;i>=0;i--)if(!KEEP.includes(TASKS[i][1]))TASKS.splice(i,1);
-  TASKS.splice(3,0,[0,"g60warn","Guest gets a reminder: 7 days left","অতিথিকে মনে করানো: ৭ দিন বাকি","g60warn",["reg:know","reg:form","form:save","cls:3","subj:maths","topic:Number Sense","sub:Place Value","act:1"]],
-    [0,"g60end","Guest after 60 days shares details","৬০ দিন পরে অতিথি তথ্য দেন","g60end",["reg:know","reg:form","form:save","cls:4","subj:evs","topic:#0","sub:#0","act:#0"]]);
-  HAPPY.length=0;HAPPY.push(["new","guest","guestskip","g60warn","g60end","ret","retcls","retsubj"],["all","top","cls","subj"],[],[],[],["help"]);
+if(SCOPE8){const G={new:0,guest:0,guestskip:0,ret:0,g60warn:1,g60end:1,all:2,top:2,end:2,cls:2,subj:2,retcls:2,retsubj:2,help:3,lang:3,stop:3,stopm:3,miss:3,broke:3,broke2:3};
+  const NEWT={g60warn:[0,"g60warn","Guest gets a reminder: 7 days left","অতিথিকে মনে করানো: ৭ দিন বাকি","g60warn",["reg:know","reg:form","form:save","cls:3","subj:maths","topic:Number Sense","sub:Place Value","act:1"]],
+    g60end:[0,"g60end","Guest after 60 days shares details","৬০ দিন পরে অতিথি তথ্য দেন","g60end",["reg:know","reg:form","form:save","cls:4","subj:evs","topic:#0","sub:#0","act:#0"]],
+    lang:[0,"lang","Change language in settings","সেটিংসে ভাষা বদল","act",["btn:what","btn:menu","menu:settings","set:lang","lang:@o"]]};
+  const ALL=Object.keys(G).map(id=>{const x=NEWT[id]?NEWT[id].slice():TASKS.find(y=>y[1]===id).slice();x[0]=G[id];return x});
+  TASKS.length=0;ALL.forEach(x=>TASKS.push(x));
+  HAPPY.length=0;HAPPY.push(["new","guest","ret"],["g60warn","g60end"],["all","top","cls","subj"],["help","lang"]);
+  for(const L of ["en","bn"]){const g=L==="en"?["Getting started","Guests: 60 days","Finding activities","Help and settings"]:["শুরু করা","অতিথি: ৬০ দিন","কার্যকলাপ খোঁজা","সাহায্য ও সেটিংস"];CHROME[L].groups=g;CHROME[L].happyGroups=g}
   Object.assign(STR.en,{guestMsg:"Hello! We could not find your number in our list.\n\nYou can use AskAbha as a guest for 60 days. If you teach with NRich, let us know and we will add your number.",
     skipMsg:"OK. You can use AskAbha as a guest for 60 days. You can share your details any time.",
     g60warn:"Hello! Your guest access to AskAbha ends in 7 days.\n\nShare your details so that we can add your number. Then you can keep using all activities.",
@@ -756,7 +759,7 @@ if(SCOPE8){const KEEP=["new","guest","guestskip","ret","retcls","retsubj","lang"
     g60day53:"অতিথি হিসেবে ৫৩তম দিন",setsD:"ভাষা, মেসেজ বন্ধ",g60day61:"৬১তম দিন · অতিথির সময় শেষ"});}
 function expiredMsg(){return {text:t("g60end"),btns:[K("reg:know",t("letKnow")),K("menu:help",t("talk"))]}}
 const TYPED={en:{fb:"Please add more EVS activities for Class 4.",typed:"class 3 sthaniyo man er khela",miss:"give that one",help:"How do I use this activity with 40 children?",lang:"বাংলা"},bn:{fb:"ক্লাস ৪-এর জন্য আরও পরিবেশের কার্যকলাপ দিন।",typed:"ক্লাস ৩ স্থানীয় মানের খেলা",miss:"ওইটা দাও",help:"৪০ জন বাচ্চার সাথে এই কার্যকলাপ কীভাবে করব?",lang:"English"}};
-function steps(){const tk=TASK;let st=(V2&&tk[6])?tk[6]:tk[5];return st.map(s=>{if(typeof s==="string")return s.replace("@",PL);if(s.type&&s.type[0]==="@")return {type:TYPED[PL][s.type.slice(1)]};return s})}
+function steps(){const tk=TASK;let st=(V2&&tk[6])?tk[6]:tk[5];return st.map(s=>{if(typeof s==="string")return s.replace("@o",PL==="en"?"bn":"en").replace("@",PL);if(s.type&&s.type[0]==="@")return {type:TYPED[PL][s.type.slice(1)]};return s})}
 let STEPS=[];
 function resolveKey(k){if(!k.includes("#"))return k;const pre=k.split(":")[0]+":",n=+k.split("#")[1];
   for(let i=S.msgs.length-1;i>=0;i--){const m=S.msgs[i];const ks=[];if(m.list)m.list.secs.forEach(s=>s.rows.forEach(r=>ks.push(r.k)));if(m.btns)m.btns.forEach(b=>ks.push(b.k));if(m.cards)m.cards.forEach(c=>c.btns.forEach(b=>ks.push(b.k)));

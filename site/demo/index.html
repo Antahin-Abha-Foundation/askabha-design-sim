@@ -185,6 +185,8 @@ const YT={bn:["L3YBt4NsHYM","https://youtu.be/L3YBt4NsHYM?si=Hh0Qc1sEpxOE9xZn"],
 const COLORS=["#00897B","#5E35B1","#E65100","#1E88E5","#C2185B","#2E7D32","#6D4C41","#00838F","#AD1457","#3949AB"];
 
 /* ---------- words ---------- */
+const SCOPE8=/*SCOPE*/false;
+function sc8(secs){if(!SCOPE8)return secs;const OUT=["menu:qp","menu:prj","menu:saved","menu:rate","menu:profile","set:data","what:qp","what:prj"];return secs.map(s=>Object.assign({},s,{rows:s.rows.filter(r=>!OUT.includes(r.k))})).filter(s=>s.rows.length)}
 const STR={
 en:{msgsOn:"Turn messages on", startAgain:"Start again", tkRaised:"We raised a ticket ✓\nOur team will contact you in this chat within 1 working day. 🙏", raiseTk:"Raise a ticket", err2:"Sorry, it still does not work.\nShall I raise a ticket? Our team will contact you in this chat within 1 working day.", changeD2:"Class or subject", findAct:"Find an activity", voiceNo:"Sorry, I cannot search by voice on this number yet. Type the class and topic, or tap a button.", fbGot:"Thank you. Our team reads every message. 🙏", nudgeThanks:"Thank you! You gave {0} ⭐ out of 5.\nWhat can we do better? Type it here, or tap See menu.", nudge:"Hello {0}! 🙏 You have used AskAbha for 15 days.\nHow useful is AskAbha for your teaching? Tap the button and choose 1 to 5 stars.", fbSkip:"OK. Thank you for the rating! 🙏", fbThanks:"Thank you for your answers! 🙏 They help other teachers and help us make AskAbha better.", a4:["Yes, surely", "Probably", "Maybe", "Probably not", "No"], a3:["91–100%", "71–90%", "51–70%", "31–50%", "0–30%"], a2:["Very relevant", "Relevant", "A little", "Not much", "Not relevant"], a1:["Enjoyed it a lot", "Enjoyed it", "A little", "Not much", "Did not enjoy at all"], skipRestD:"Stop the questions here", skipRest:"Skip the rest", fqSec:"Answers", fqB:"Choose answer", fq4:"Question 4 of 4\nWill you use it again this week?", fq3:"Question 3 of 4\nHow many children learnt it?", fq2:"Question 2 of 4\nWas the activity relevant to the topic?", fq1:"Question 1 of 4\nDid the children enjoy the activity?", notNow:"Not now", yes:"Yes", starThanks:"Thank you! You gave {0} ⭐ out of 5.\nCan you answer 4 short questions about this activity? It takes 1 minute.", s1:"Not useful", s2:"Not very useful", s3:"OK", s4:"Useful", s5:"Very useful", stars:"Rating", starB:"Choose rating", rateB:"Rate ⭐", otherActs:"Other activities on *{0}*. Which one do you want?", anoSubjD:"Class {0}: {1}", anoSubj:"Another subject", anoClsD:"Class 1 to 5", anoCls:"Another class", recSec:"Recent", chooseAct:"Choose activity", stepB:"Find step by step", noBack:"No, go back", tkLines:"Name: {0}\nSchool: {1}\nClasses: {2}\nSubjects: {3}", profTicket:"Thank you. We raised a ticket for this change ✓\n\n{0}\n\nOur team will check it and reply in this chat within 1 working day. Until then, your profile stays as it is.", profGuest:"*My profile*\nYou use AskAbha as a guest. We do not have your details yet.\n\nTo give your details, tap *Change details*. Our team checks them.", 
  hi:"Hi", welcome:"Hello! 🙏 Welcome to *NRICH ECCE AskAbha*.\nI help you find classroom activities.\n\nPlease choose your language.\nআপনার ভাষা বেছে নিন।",
@@ -488,25 +490,25 @@ function actList(pg){pg=pg||0;const sb=tops(S.cls,S.subj)[S.ti][1][S.si];
 function actMsgs(r){const sb=rSub(r),lo=rLo(r),N=sb[1].length,y=YT[S.lang||PL]||YT.en;const ref=Object.assign({},r);
   const body=t("actHead",actName(lo),nm(sb[0]),r.c,t(r.s))+(lo[4]?"\n"+lo[5]+"\n\n"+lo[1]:(lo[3]?"\n\n"+lo[3]:""));
   return [{doc:{file:cut(actName(lo),44)+".pdf",pages:2,pdf:()=>pdfAct(ref,y[1])},text:body,act:ref},
-          {text:t("video")+"\n"+y[1],link:{url:y[1],id:y[0],title:actName(lo)},btns:[K("btn:next",t("nextAct")),K("btn:save",t("saveB")),K("btn:what",t("whatNext"))]}]}
+          {text:t("video")+"\n"+y[1],link:{url:y[1],id:y[0],title:actName(lo)},btns:[K("btn:next",t("nextAct")),...(SCOPE8?[]:[K("btn:save",t("saveB"))]),K("btn:what",t("whatNext"))]}]}
 function deliver(r,pre){S.cls=r.c;S.subj=r.s;S.ti=r.ti;S.si=r.si;S.ai=r.ai;S.hist=S.hist.filter(h=>!same(h,r));S.hist.push(Object.assign({},r));return (pre||[]).concat(actMsgs(r))}
 function nextRef(){const T=tops(S.cls,S.subj),N=T[S.ti][1][S.si][1].length;
   if(S.ai+1<N)return {r:R(S.cls,S.subj,S.ti,S.si,S.ai+1)};
   let ti=S.ti,si=S.si+1;if(si>=T[ti][1].length){ti++;si=0}
   return {end:true,r:ti<T.length?R(S.cls,S.subj,ti,si,0):null}}
 function whatMsg(){const sb=tops(S.cls,S.subj)[S.ti][1][S.si],tp=tops(S.cls,S.subj)[S.ti],lo=sb[1][S.ai]||sb[1][0];
-  return {text:t("whatAsk",nm(sb[0])),list:{btn:t("options"),secs:[
+  return {text:t("whatAsk",nm(sb[0])),list:{btn:t("options"),secs:sc8([
    {t:t("thisSub"),rows:[{k:"what:all",l:t("allActs"),d:t("allActsD",sb[1].length)}]},
    {t:t("explore"),rows:[{k:"what:sub",l:t("anoSub"),d:cut(t("anoSubD",nm(tp[0])),72)},{k:"what:topic",l:t("anoTopic"),d:t("anoTopicD",S.cls,t(S.subj))},{k:"what:cls",l:t("anoCls"),d:t("anoClsD")},{k:"what:subj",l:t("anoSubj"),d:t("anoSubjD",S.cls,subjOf(S.cls).map(sj).join(", "))},{k:"what:qp",l:t("qp"),d:cut(t("qpD",nm(tp[0])),72)},{k:"what:prj",l:t("prj"),d:t("prjD",lo[2]||1)}]},
-   {t:t("more"),rows:[{k:"btn:menu",l:t("seeMenu"),d:t("menuD")}]}]}}}
+   {t:t("more"),rows:[{k:"btn:menu",l:t("seeMenu"),d:t("menuD")}]}])}}}
 function changeMsg(){return {text:t("chAsk"),list:{btn:t("chooseB"),secs:[{t:t("classes"),rows:[1,2,3,4,5].map(c=>({k:"cls:"+c,l:t("cls",c),d:c===S.cls?"✓":""}))},{t:t("subjects"),rows:subjOf(S.cls).map(s=>({k:"subj:"+s,l:t(s),d:t("cls",S.cls)+(s===S.subj?" ✓":"")}))},{t:t("term"),rows:[{k:"chg:term",l:t("anoTerm"),d:t("anoTermD")}]}]}}}
 function qpMsg(c,s,ti){const ch=nm(tops(c,s)[ti][0]);return [{doc:{file:t("qpFile",cut(ch,30),dg(c)),pages:QPD.qp.length,imgs:QPD.qp,b64:QPD.qpPdf},text:t("qpBody",ch,dg(c),t(s))+"\n_"+t("qpSample")+"_"},
   {doc:{file:t("akFile",cut(ch,30),dg(c)),pages:QPD.ak.length,imgs:QPD.ak,b64:QPD.akPdf},text:t("akBody",ch,dg(c),t(s)),btns:[K("btn:what",t("whatNext")),K("btn:menu",t("seeMenu"))]}]}
 function prjMsg(c,s,term){return {doc:{file:t("prjFile",term,c,t(s)),pages:3,pdf:()=>pdfPrj(c,s,term)},text:t("prjBody",term,c,t(s)),btns:[K("btn:what",t("whatNext")),K("btn:menu",t("seeMenu"))]}}
-function menuMsg(){const h=S.hist[S.hist.length-1],O=t("open");return choose(t("menuMsg"),t("menuBtn"),[
+function menuMsg(){const h=S.hist[S.hist.length-1],O=t("open");return choose(t("menuMsg"),t("menuBtn"),sc8([
   {t:t("mActs"),rows:[{k:"menu:continue",l:t("cont"),d:h?cut(t("contD",rTitle(h)),72):t("browseD"),h:"▶",col:"#1e7d4f",cb:O},{k:"menu:browse",l:t("browse"),d:t("browseD"),h:"📚",col:"#128c7e",cb:O},{k:"menu:qp",l:t("qps"),d:t("qpsD"),h:"📝",col:"#3157c9",cb:O},{k:"menu:prj",l:t("prjs"),d:t("prjsD"),h:"🧩",col:"#8a4fc9",cb:O}]},
   {t:t("mMore"),rows:[{k:"menu:saved",l:t("savedR"),d:t("savedRD"),h:"⭐",col:"#c94f7c",cb:O},{k:"menu:rate",l:t("rateR"),d:t("rateRD"),h:"👍",col:"#b26b00",cb:O}]},
-  {t:t("mHelp"),rows:[{k:"menu:help",l:t("talk"),d:t("talkD"),h:"💬",col:GREY,cb:O},{k:"menu:settings",l:t("sets"),d:t("setsD"),h:"⚙",col:GREY,cb:O}]}],true)}
+  {t:t("mHelp"),rows:[{k:"menu:help",l:t("talk"),d:t("talkD"),h:"💬",col:GREY,cb:O},{k:"menu:settings",l:t("sets"),d:t("setsD"),h:"⚙",col:GREY,cb:O}]}]),true)}
 function chgRows(p){return [{k:p+":cls",l:t("anoCls"),d:t("anoClsD"),h:"↩",col:GREY,cb:t("open")},{k:p+":subj",l:t("anoSubj"),d:t("anoSubjD",S.cls,subjOf(S.cls).map(sj).join(", ")),h:"📚",col:GREY,cb:t("open")}]}
 function qpList(){const T=tops(S.cls,S.subj);return {text:t("qpAsk",S.cls,t(S.subj)),list:{btn:t("chooseCh"),secs:[{t:t("chapters"),rows:T.slice(0,8).map(tp=>({k:"qp:"+tp[0],l:cut(nm(tp[0]),24),d:nm(tp[0]).length>24?nm(tp[0]):t("nSub",tp[1].length)}))},{t:t("change"),rows:chgRows("qp").map(r=>({k:r.k,l:r.l,d:r.d}))}]}}}
 function prjList(){const rows=[1,2,3].map(n=>({k:"prj:"+n,l:t("prjCard",n),d:t("cls",S.cls)+" · "+t(S.subj)+" · "+t("prjCardD",prjSubs(S.cls,S.subj,n)),h:dg(n),col:COLORS[n+3],cb:t("get")}));
@@ -556,6 +558,7 @@ function closeSheetQuiet(){const s=$("sheet");s.className="sheet";s.innerHTML=""
 function handle(k){
   const [p,v]=[k.split(":")[0],k.slice(k.indexOf(":")+1)];
   if(S.stopped&&!(p==="stop"&&v==="undo"))return [{text:t("offMsg"),btns:[K("stop:undo",t("msgsOn"))]}];
+  if(S.expired&&!(p==="reg"||p==="form"||(p==="menu"&&v==="help")))return [expiredMsg()];
   switch(p){
   case "lang":{const first=!S.lang;S.lang=v;document.body.classList.toggle("bn",v==="bn");setPL(v);
     if(!first)return [{text:t("langSet"),btns:[K("btn:menu",t("seeMenu"))]}];
@@ -569,7 +572,7 @@ function handle(k){
   case "form":{const f=readForm(),edit=$("sheet").dataset.form==="edit";
     if($("sheet").dataset.chg){S.tickets=(S.tickets||0)+1;return [{text:t("profTicket",t("tkLines",f.full,f.school||"-",f.classes.map(dg).join(", "),f.subjects.map(sj).join(", ")))},{text:"",btns:[]}].slice(0,1).map(m=>Object.assign(m,{btns:[K("btn:menu",t("seeMenu"))]}));}
     if(edit){S.prof=Object.assign(S.prof,{classes:f.classes,subjects:f.subjects,full:f.full||S.prof.full,school:f.school,udise:f.udise,role:f.role});MEM.prof=JSON.parse(JSON.stringify(S.prof));return [{text:t("profSaved",f.classes.map(dg).join(", ")),btns:[K("btn:menu",t("seeMenu"))]}]}
-    S.prof=f;S.member=true;MEM.prof=JSON.parse(JSON.stringify(f));return [{text:t("thanksForm",f.name)},classMsg()];}
+    S.expired=false;S.prof=f;S.member=true;MEM.prof=JSON.parse(JSON.stringify(f));return [{text:t("thanksForm",f.name)},classMsg()];}
   case "cls":
     if(v==="pre")return [{text:t("preMsg"),cta:K("link:pre",t("openChat"))}];
     S.cls=+v;S.term=null;if(!subjOf(S.cls).includes(S.subj))S.subj="maths";return [subjMsg()];
@@ -616,7 +619,7 @@ function handle(k){
       return [choose(t("rateAsk"),t("chooseB"),[{t:t("rateR"),rows:h.map((r,i)=>Object.assign(savedRow(r,i),{k:"rate:"+i,h:"⭐",col:"#b26b00",cb:t("rateB")}))}],true)];}
     if(v==="help"){S.help=true;return [{text:t("help"),btns:[K("btn:menu",t("seeMenu"))]}];}
     if(v==="profile"){const P=S.prof,F=STR[S.lang||PL];if(!S.member)return [{text:t("profGuest"),btns:[K("prof:edit",t("edit")),K("btn:menu",t("seeMenu"))]}];return [{text:t("profMsg",P.full,F.roles[P.role]||F.roles[0],P.school||"-",P.classes.map(dg).join(", "),P.subjects.map(sj).join(", ")),btns:[K("prof:edit",t("edit")),K("btn:menu",t("seeMenu"))]}];}
-    if(v==="settings")return [{text:t("setAsk"),list:{btn:t("setBtn"),secs:[{t:t("sets"),rows:[{k:"menu:profile",l:t("prof"),d:t("profD")},{k:"set:lang",l:t("lang"),d:t("langD")},{k:"set:data",l:t("data"),d:t("dataD")},{k:"set:stop",l:t("stopR"),d:t("stopRD")},{k:"btn:menu",l:t("mainMenu"),d:""}]}]}}];
+    if(v==="settings")return [{text:t("setAsk"),list:{btn:t("setBtn"),secs:sc8([{t:t("sets"),rows:[{k:"menu:profile",l:t("prof"),d:t("profD")},{k:"set:lang",l:t("lang"),d:t("langD")},{k:"set:data",l:t("data"),d:t("dataD")},{k:"set:stop",l:t("stopR"),d:t("stopRD")},{k:"btn:menu",l:t("mainMenu"),d:""}]}])}}];
     break;
   case "qp":{if(v==="cls"){S.mode="qp";return [classMsg()];}if(v==="subj"){S.mode="qp";return [subjMsg()];}const i=tops(S.cls,S.subj).findIndex(x=>x[0]===v);return qpMsg(S.cls,S.subj,Math.max(0,i));}
   case "prj":if(v==="cls"){S.mode="prj";return [classMsg()];}if(v==="subj"){S.mode="prj";return [subjMsg()];}return [prjMsg(S.cls,S.subj,+v)];
@@ -668,12 +671,13 @@ function typed(txt,fromCmd){
   const u=txt.trim().toUpperCase(),low=txt.trim().toLowerCase();
   if(S.stopped){if(["START","শুরু","HI","HELLO","নমস্কার","হাই"].includes(u)){S.stopped=false;return [{text:t("restarted"),btns:[K("btn:next",t("nextAct")),K("btn:menu",t("seeMenu"))]}]}return []}
   if(u==="STOP"||u==="বন্ধ"){S.stopped=true;return [{text:t("stopped"),btns:[K("stop:undo",t("mistake"))]}]}
+  if(S.expired&&!S.help)return [expiredMsg()];
   if(S.fb){S.fb=false;return [{text:t("fbGot"),btns:[K("btn:menu",t("seeMenu"))]}]}
   if(S.help){S.help=false;return [{text:t("helpGot"),btns:[K("btn:menu",t("seeMenu"))]}]}
   if(["HI","HELLO","HII","নমস্কার","হাই"].includes(u)){if(!S.lang)return [langMsg()];if(!S.member)return [langMsg()];if(S.hist.length)return [welcomeBack()];return [{text:t("helloName",S.prof.name)},classMsg()]}
   if(u==="MENU"||u==="মেনু")return [menuMsg()];
   if(u==="NEXT"||u==="পরের")return handle("btn:next");
-  if(u==="SAVED"||u==="সেভ")return savedMsgs();
+  if(!SCOPE8&&(u==="SAVED"||u==="সেভ"))return savedMsgs();
   if(u==="HELP"||u==="সাহায্য"){S.help=true;return [{text:t("help"),btns:[K("btn:menu",t("seeMenu"))]}]}
   if(u==="START")return [{text:t("restarted"),btns:[K("btn:menu",t("seeMenu"))]}];
   if(["ENGLISH","ইংরেজি"].includes(u)){const was=S.lang;S.lang="en";document.body.classList.remove("bn");setPL("en");return [{text:t("langSet"),btns:[K("btn:next",t("nextAct")),K("btn:menu",t("seeMenu"))]}]}
@@ -695,7 +699,7 @@ function openPre(){$("chat").classList.add("hide");const c2=$("chat2");c2.classL
 function closePre(){$("chat2").classList.add("hide");$("chat").classList.remove("hide");chatEl=$("chat");$("hname").textContent="NRICH ECCE AskAbha";$("back").classList.remove("show");scroll();cue()}
 
 /* ---------- commands popup ---------- */
-function showCmds(){const c=$("cmds");c.innerHTML=[["MENU","cmdMenu"],["NEXT","cmdNext"],["SAVED","cmdSaved"],["HELP","cmdHelp"],["STOP","cmdStop"]].map(x=>`<button data-cmd="${x[0]}"><b>/${x[0]}</b><span>${t(x[1])}</span></button>`).join("");c.classList.add("show")}
+function showCmds(){if(SCOPE8)return;const c=$("cmds");c.innerHTML=[["MENU","cmdMenu"],["NEXT","cmdNext"],["SAVED","cmdSaved"],["HELP","cmdHelp"],["STOP","cmdStop"]].filter(x=>!(SCOPE8&&x[0]==="SAVED")).map(x=>`<button data-cmd="${x[0]}"><b>/${x[0]}</b><span>${t(x[1])}</span></button>`).join("");c.classList.add("show")}
 function hideCmds(){$("cmds").classList.remove("show")}
 function updRb(){$("rb").textContent=$("inp").value.trim()?"➤":"🎤"}
 
@@ -735,8 +739,27 @@ const TASKS=[
  [5,"broke2","Something goes wrong twice: raise a ticket","দুবার ভুল হলে: টিকিট খোলা","broke2",["retry","tk:raise"]],
  [6,"voice","Ask with a voice note","ভয়েস মেসেজে জানতে চাওয়া","ret",[{mic:1},"act:1"]]
 ];
+if(SCOPE8){const G={new:0,guest:0,guestskip:0,ret:0,g60warn:1,g60end:1,all:2,top:2,end:2,cls:2,subj:2,retcls:2,retsubj:2,help:3,lang:3,stop:3,stopm:3,miss:3,broke:3,broke2:3};
+  const NEWT={g60warn:[0,"g60warn","Guest gets a reminder: 7 days left","অতিথিকে মনে করানো: ৭ দিন বাকি","g60warn",["reg:know","reg:form","form:save","cls:3","subj:maths","topic:Number Sense","sub:Place Value","act:1"]],
+    g60end:[0,"g60end","Guest after 60 days shares details","৬০ দিন পরে অতিথি তথ্য দেন","g60end",["reg:know","reg:form","form:save","cls:4","subj:evs","topic:#0","sub:#0","act:#0"]],
+    lang:[0,"lang","Change language in settings","সেটিংসে ভাষা বদল","act",["btn:what","btn:menu","menu:settings","set:lang","lang:@o"]]};
+  const ALL=Object.keys(G).map(id=>{const x=NEWT[id]?NEWT[id].slice():TASKS.find(y=>y[1]===id).slice();x[0]=G[id];return x});
+  TASKS.length=0;ALL.forEach(x=>TASKS.push(x));
+  HAPPY.length=0;HAPPY.push(["new","guest","ret"],["g60warn","g60end"],["all","top","cls","subj"],["help","lang"]);
+  for(const L of ["en","bn"]){const g=L==="en"?["Getting started","Guests: 60 days","Finding activities","Help and settings"]:["শুরু করা","অতিথি: ৬০ দিন","কার্যকলাপ খোঁজা","সাহায্য ও সেটিংস"];CHROME[L].groups=g;CHROME[L].happyGroups=g}
+  Object.assign(STR.en,{guestMsg:"Hello! We could not find your number in our list.\n\nYou can use AskAbha as a guest for 60 days. If you teach with NRich, let us know and we will add your number.",
+    skipMsg:"OK. You can use AskAbha as a guest for 60 days. You can share your details any time.",
+    g60warn:"Hello! Your guest access to AskAbha ends in 7 days.\n\nShare your details so that we can add your number. Then you can keep using all activities.",
+    g60end:"Hello! Your 60 days as a guest have ended.\n\nTo keep using AskAbha, please share your details. Our team will check them within 1 working day.",
+    g60day53:"Day 53 as a guest",setsD:"Language, stop messages",g60day61:"Day 61 · guest time ended"});
+  Object.assign(STR.bn,{guestMsg:"নমস্কার! আপনার নম্বরটি আমাদের তালিকায় পাইনি।\n\nআপনি ৬০ দিন অতিথি হিসেবে AskAbha ব্যবহার করতে পারবেন। আপনি NRich-এর সঙ্গে যুক্ত শিক্ষক হলে আমাদের জানান। আমরা নম্বরটি যোগ করে দেব।",
+    skipMsg:"ঠিক আছে। আপনি ৬০ দিন অতিথি হিসেবে AskAbha ব্যবহার করতে পারবেন। যেকোনো সময় আপনার তথ্য দিতে পারেন।",
+    g60warn:"নমস্কার! AskAbha-তে অতিথি হিসেবে আপনার সময় ৭ দিন পরে শেষ হবে।\n\nআপনার তথ্য দিন, যাতে আমরা নম্বরটি যোগ করতে পারি। তারপর আপনি সব কার্যকলাপ ব্যবহার করতে পারবেন।",
+    g60end:"নমস্কার! অতিথি হিসেবে আপনার ৬০ দিন শেষ হয়েছে।\n\nAskAbha ব্যবহার চালিয়ে যেতে আপনার তথ্য দিন। আমাদের দল ১ কাজের দিনের মধ্যে যাচাই করবে।",
+    g60day53:"অতিথি হিসেবে ৫৩তম দিন",setsD:"ভাষা, মেসেজ বন্ধ",g60day61:"৬১তম দিন · অতিথির সময় শেষ"});}
+function expiredMsg(){return {text:t("g60end"),btns:[K("reg:know",t("letKnow")),K("menu:help",t("talk"))]}}
 const TYPED={en:{fb:"Please add more EVS activities for Class 4.",typed:"class 3 sthaniyo man er khela",miss:"give that one",help:"How do I use this activity with 40 children?",lang:"বাংলা"},bn:{fb:"ক্লাস ৪-এর জন্য আরও পরিবেশের কার্যকলাপ দিন।",typed:"ক্লাস ৩ স্থানীয় মানের খেলা",miss:"ওইটা দাও",help:"৪০ জন বাচ্চার সাথে এই কার্যকলাপ কীভাবে করব?",lang:"English"}};
-function steps(){const tk=TASK;let st=(V2&&tk[6])?tk[6]:tk[5];return st.map(s=>{if(typeof s==="string")return s.replace("@",PL);if(s.type&&s.type[0]==="@")return {type:TYPED[PL][s.type.slice(1)]};return s})}
+function steps(){const tk=TASK;let st=(V2&&tk[6])?tk[6]:tk[5];return st.map(s=>{if(typeof s==="string")return s.replace("@o",PL==="en"?"bn":"en").replace("@",PL);if(s.type&&s.type[0]==="@")return {type:TYPED[PL][s.type.slice(1)]};return s})}
 let STEPS=[];
 function resolveKey(k){if(!k.includes("#"))return k;const pre=k.split(":")[0]+":",n=+k.split("#")[1];
   for(let i=S.msgs.length-1;i>=0;i--){const m=S.msgs[i];const ks=[];if(m.list)m.list.secs.forEach(s=>s.rows.forEach(r=>ks.push(r.k)));if(m.btns)m.btns.forEach(b=>ks.push(b.k));if(m.cards)m.cards.forEach(c=>c.btns.forEach(b=>ks.push(b.k)));
@@ -755,6 +778,9 @@ function preState(kind){
     day(t("today"));me(t("hi"));return [langMsg()]}
   S.lang=PL;document.body.classList.toggle("bn",PL==="bn");
   if(kind==="ret"){if(!(MEM.prof&&MEM.prof.name))S.prof.classes=[1,2,3,4,5];S.past=pastAll();S.hist=[R(4,"evs",0,0,0),R(3,"english",3,1,0),R(3,"maths",0,4,1)];day(t("yesterday"));deliver(BASE).forEach(botMsg);clock+=60*0;day(t("today"));me(t("hi"));return [welcomeBack()]}
+  if(kind==="g60warn"||kind==="g60end"){S.member=false;S.prof={name:"",full:"",role:-1,school:"",udise:"",classes:[],subjects:[]};S.lang=PL;document.body.classList.toggle("bn",PL==="bn");
+    if(kind==="g60warn"){day(t("g60day53"));return [{text:t("g60warn"),btns:[K("reg:know",t("letKnow")),K("btn:menu",t("seeMenu"))]}]}
+    S.expired=true;day(t("g60day61"));me(t("hi"));return [expiredMsg()]}
   if(kind==="nudge"){day(t("yesterday"));deliver(R(3,"maths",0,4,1)).forEach(botMsg);deliver(BASE).forEach(botMsg);day(t("today"));return [starList(t("nudge",S.prof.name),"sa:")]}
   day(t("today"));me(t("hi"));
   let r=BASE;if(kind==="last")r=R(3,"maths",1,0,2);
@@ -832,8 +858,8 @@ addEventListener("resize",fitBar);
 function syncUrl(){try{const q=new URLSearchParams();q.set("v",VAR);q.set("lang",PL);if(ALLC)q.set("all","1");q.set("task",$("task").value);history.replaceState(null,"","?"+q.toString())}catch(e){}}
 function chrome(){const C=CHROME[PL],sel=$("task"),v=sel.value||"new";
   const nm=x=>esc(PL==="bn"?x[3]:x[2]),nb=n=>n;
-  if(ALLC){sel.innerHTML=C.groups.map((g,gi)=>`<optgroup label="${esc(g)}">`+TASKS.filter(x=>x[0]===gi).map(x=>`<option value="${x[1]}">${nb(TASKS.indexOf(x)+1)}. ${nm(x)}</option>`).join("")+`</optgroup>`).join("")}
-  else{let n=0;sel.innerHTML=HAPPY.map((ids,gi)=>`<optgroup label="${esc(C.happyGroups[gi])}">`+ids.map(id=>{const x=TASKS.find(y=>y[1]===id);return `<option value="${id}">${nb(++n)}. ${nm(x)}</option>`}).join("")+`</optgroup>`).join("")}
+  if(ALLC){sel.innerHTML=C.groups.map((g,gi)=>(TASKS.some(x=>x[0]===gi)?"":"<!--")+`<optgroup label="${esc(g)}">`+TASKS.filter(x=>x[0]===gi).map(x=>`<option value="${x[1]}">${nb(TASKS.indexOf(x)+1)}. ${nm(x)}</option>`).join("")+`</optgroup>`+(TASKS.some(x=>x[0]===gi)?"":"-->")).join("")}
+  else{let n=0;sel.innerHTML=HAPPY.map((ids,gi)=>!ids.length?"":`<optgroup label="${esc(C.happyGroups[gi])}">`+ids.map(id=>{const x=TASKS.find(y=>y[1]===id);return `<option value="${id}">${nb(++n)}. ${nm(x)}</option>`}).join("")+`</optgroup>`).join("")}
   $("allcases").checked=ALLC;const NN=x=>{const a=String(x);return PL==="bn"?a.replace(/[0-9]/g,d=>BND[d]):a},F=(z)=>z.replace("{0}",NN(TASKS.length)).replace("{1}",NN(HAPPY.flat().length)).replace("{0}",NN(TASKS.length)).replace("{1}",NN(HAPPY.flat().length));$("allLbl").textContent=F(ALLC?C.allc:C.happyc);$("allsw").title=F(C.swTip);$("allcases").setAttribute("aria-label",F(C.swTip));
   sel.value=v;if(sel.value!==v)sel.value=sel.options[0].value;document.querySelectorAll("#pvar button").forEach((b,i)=>{b.textContent=C.dv[i];b.classList.toggle("on",b.dataset.v===VAR)});document.title="NRICH ECCE AskAbha chatbot · "+VAR;syncUrl();requestAnimationFrame(fitBar);document.querySelectorAll("#plang button").forEach(b=>b.classList.toggle("on",b.dataset.l===PL));$("restart").title=C.restart;$("restart").setAttribute("aria-label",C.restart);document.documentElement.lang=PL}
 if(QS.get("lang")==="bn")PL="bn";
@@ -841,5 +867,6 @@ if(QS.get("task")){const tv=QS.get("task");if(TASKS.some(x=>x[1]===tv)){if(!ALLC
 chrome();startTask();
 window.__demo={get S(){return S},get POS(){return POS},get STEPS(){return STEPS},get busy(){return busy},next,setFast:v=>FAST=v};
 </script>
+<script src="../nav.js"></script>
 </body>
 </html>
